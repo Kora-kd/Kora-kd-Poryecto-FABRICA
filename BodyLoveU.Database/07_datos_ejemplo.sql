@@ -1,0 +1,1 @@
+-- Placeholder para datos iniciales de prueba.

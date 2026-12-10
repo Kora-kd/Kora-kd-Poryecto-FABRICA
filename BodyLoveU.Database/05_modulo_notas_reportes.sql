@@ -1,0 +1,1 @@
+-- Placeholder del módulo de notas de entrega y reportes.

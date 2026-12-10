@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Crear cuenta | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/data/prendas.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body data-auth-page="register">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta">
+      <div class="auth-actions" data-auth-header></div>
+    </nav>
+  </header>
+
+  <main class="account-section">
+    <section class="account-card" data-account-view="register">
+      <p class="eyebrow">Una cuenta para ti</p>
+      <h1>Crear cuenta</h1>
+      <p class="account-intro">Regístrate como cliente para continuar.</p>
+      <form class="account-form" data-form="register">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" type="text" autocomplete="name" required>
+        <label for="correo-registro">Correo</label>
+        <input id="correo-registro" name="correo" type="email" autocomplete="email" required>
+        <label for="telefono-registro">Teléfono de contacto</label>
+        <input id="telefono-registro" name="telefono" type="tel" autocomplete="tel" required>
+        <label for="clave-registro">Contraseña</label>
+        <input id="clave-registro" name="contraseña" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="form-error" data-form-error role="alert" hidden></p>
+        <button class="button button-primary button-full" type="submit">Crear cuenta</button>
+      </form>
+      <div class="account-links">
+        <a href="login.html">¿Ya tienes cuenta? Inicia sesión</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html"><span class="brand-name">bodylove<span>u</span><small>♥</small></span></a>
+    <p>Fábrica de vestidos en Barquisimeto, Venezuela · Ama tu cuerpo.</p>
+  </footer>
+</body>
+</html>

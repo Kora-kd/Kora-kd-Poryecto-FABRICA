@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de administración | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/data/prendas.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body data-role-page="administradora">
+  <header class="site-header">
+    <a class="brand" href="../publico/index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
+  </header>
+  <main class="role-page">
+    <header class="role-heading"><div><p class="eyebrow">Gestión comercial · Vista de maqueta</p><h1>Administración</h1><p class="fine-print">Los cambios se activarán al conectar el backend.</p></div><button class="button button-primary" type="button" data-demo-action="El formulario de catálogo requiere conexión al backend.">Agregar vestido</button></header>
+    <section class="admin-layout">
+      <div class="catalog-manager">
+        <div class="role-section-head"><div><p class="eyebrow">Catálogo</p><h2>Prendas y variantes</h2></div><span>8 vestidos</span></div>
+        <div class="garment-list">
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-001.png" alt="Vestido 001"><div><h3>Vestido 001</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-002.png" alt="Vestido 002"><div><h3>Vestido 002</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-003.png" alt="Vestido 003"><div><h3>Vestido 003</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-004.png" alt="Vestido 004"><div><h3>Vestido 004</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 004 no disponible sin backend">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-005.png" alt="Vestido 005"><div><h3>Vestido 005</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 005 no disponible sin backend">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-006.png" alt="Vestido 006"><div><h3>Vestido 006</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 006 no disponible sin backend">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-007.png" alt="Vestido 007"><div><h3>Vestido 007</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 007 no disponible sin backend">Editar</button></article>
+          <article class="garment-row"><img src="../../assets/img/recortes/vestido-008.png" alt="Vestido 008"><div><h3>Vestido 008</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 008 no disponible sin backend">Editar</button></article>
+        </div>
+      </div>
+      <aside class="config-card">
+        <p class="eyebrow">Parámetros</p><h2>Reglas configurables</h2>
+        <label for="min-mayor">Cantidad mínima para Mayor</label>
+        <input id="min-mayor" type="number" min="1" value="6">
+        <small>El detalle de [PENDIENTE-02] debe confirmarse antes de aplicar precios.</small>
+        <p class="fine-print">Stock inicial por variante: [PENDIENTE-03] por definir.</p>
+        <button class="button button-primary" type="button" data-demo-action="Configuración guardada solo como maqueta">Guardar parámetros</button>
+      </aside>
+    </section>
+    <section class="request-board advisor-board">
+      <div><p class="eyebrow">Equipo de ventas</p><h2>Asesoras registradas</h2></div>
+      <p class="empty-state">Las cuentas y permisos de las asesoras aparecerán aquí al conectar el sistema de usuarios.</p>
+    </section>
+    <section class="admin-report">
+      <div class="role-section-head"><div><p class="eyebrow">Pedidos confirmados</p><h2>Prenda más vendida</h2></div><nav class="chart-periods"><button class="is-active" type="button" data-chart-period>Diario</button><button type="button" data-chart-period>Semanal</button><button type="button" data-chart-period>Mensual</button></nav></div>
+      <div class="bar-chart chart-empty">El gráfico se mostrará cuando haya pedidos confirmados.</div>
+      <p class="chart-period-label">Periodo: <strong data-chart-period-label>Diario</strong></p>
+    </section>
+  </main>
+</body>
+</html>

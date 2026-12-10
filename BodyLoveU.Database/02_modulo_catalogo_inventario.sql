@@ -1,0 +1,1 @@
+-- Placeholder del módulo de catálogo, colores y stock.

@@ -1,0 +1,25 @@
+# Bodyloveu
+
+Sitio estático de catálogo y demostración de cuentas.
+
+## Estructura
+
+- `frontend/`: páginas HTML, estilos en `css/`, scripts y datos locales en `js/`, e imágenes en `img/`.
+- `backend/`: API REST Node.js/Express y configuración de PostgreSQL.
+- `database/`: ocho archivos SQL numerados para organizar los módulos de la base de datos.
+- `assets-raw/`: fuentes, máscaras y herramienta para regenerar recortes y variantes de color.
+- `docs/` y `Maquetado/`: documentación, revisiones y referencias visuales del proyecto.
+
+Para regenerar un vestido, usa los modos individuales disponibles `--vestido-001` a `--vestido-004`, por ejemplo `python assets-raw\tools\generar_colores.py --vestido-004`.
+
+## Ejecución
+
+Configura `backend/.env` a partir de `backend/.env.example`, instala dependencias dentro de `backend/` con `npm install` y ejecuta `npm start`. Usa `http://localhost:3000`; el servidor entrega el frontend y la API bajo el mismo origen.
+
+Antes de iniciar la aplicación, ejecuta en PostgreSQL los archivos `database/01_modulo_seguridad.sql` a `database/08_consultas_verificacion.sql`, en orden. Si usas Live Server (puerto 5500) o sirves el frontend por separado (puerto 8000), mantén la API ejecutándose en el puerto 3000; el cliente la detecta y esos orígenes están permitidos por defecto en CORS. Para producción con API en otro origen, configura `window.BODYLOVEU_API_BASE_URL` antes de cargar `api-client.js` o añade el meta `api-base-url` con la URL completa de la API.
+
+## Datos de demostración
+
+El catálogo, el registro, el inicio/cierre de sesión, la edición de perfil y los pedidos autenticados usan la API. El cliente conserva el token de sesión en `localStorage`; los datos sensibles de credenciales se validan y almacenan en PostgreSQL.
+
+Los puntos `[PENDIENTE-01]` a `[PENDIENTE-05]` permanecen visibles como pendientes y no contienen datos inventados.

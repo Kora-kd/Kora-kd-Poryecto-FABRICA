@@ -1,0 +1,1 @@
+-- Placeholder del módulo de carritos, pedidos y pagos.

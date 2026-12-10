@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Inicia sesión | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/datos.js"></script>
+  <script src="js/prendas.js"></script>
+  <script src="js/demo-roles.js"></script>
+  <script src="js/api-client.js"></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body data-auth-page="login">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta">
+      <div class="auth-actions" data-auth-header></div>
+    </nav>
+  </header>
+
+  <main class="account-section">
+    <section class="account-card" data-account-view="login">
+      <p class="eyebrow">Qué gusto tenerte aquí</p>
+      <h1>Inicia sesión</h1>
+      <p class="account-intro">Entra a tu cuenta de Bodyloveu.</p>
+      <form class="account-form" data-form="login">
+        <label for="identificador">Correo</label>
+        <input id="identificador" name="identificador" type="email" autocomplete="username" required>
+        <label for="clave">Contraseña</label>
+        <input id="clave" name="contraseña" type="password" autocomplete="current-password" required>
+        <p class="form-error" data-form-error role="alert" hidden></p>
+        <button class="button button-primary button-full" type="submit">Entrar</button>
+      </form>
+
+      <div class="account-links">
+        <a href="#recuperar" data-show-form="recover">¿Olvidaste tu usuario o contraseña?</a>
+        <a href="#registro" data-show-form="register">Crear cuenta</a>
+      </div>
+    </section>
+
+    <section class="account-card" data-account-view="register" hidden>
+      <p class="eyebrow">Una cuenta para ti</p>
+      <h1>Crear cuenta</h1>
+      <p class="account-intro">Regístrate como cliente para continuar.</p>
+      <form class="account-form" data-form="register">
+        <label for="tipo-documento">Tipo de documento</label>
+        <select id="tipo-documento" name="tipo_documento" required>
+          <option value="V">Venezolano</option>
+          <option value="E">Extranjero</option>
+          <option value="J">Jurídico</option>
+          <option value="P">Pasaporte</option>
+        </select>
+        <label for="numero-documento">Número de documento</label>
+        <input id="numero-documento" name="numero_documento" type="text" autocomplete="off" required>
+        <label for="nombres">Nombres</label>
+        <input id="nombres" name="nombres" type="text" autocomplete="given-name" required>
+        <label for="apellidos">Apellidos</label>
+        <input id="apellidos" name="apellidos" type="text" autocomplete="family-name" required>
+        <label for="correo-registro">Correo</label>
+        <input id="correo-registro" name="correo" type="email" autocomplete="email" required>
+        <label for="telefono-registro">Teléfono de contacto</label>
+        <input id="telefono-registro" name="telefono" type="tel" autocomplete="tel" required>
+        <label for="clave-registro">Contraseña</label>
+        <input id="clave-registro" name="contraseña" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="form-error" data-form-error role="alert" hidden></p>
+        <button class="button button-primary button-full" type="submit">Crear cuenta</button>
+      </form>
+      <div class="account-links">
+        <a href="#ingresar" data-show-form="login">Volver a iniciar sesión</a>
+      </div>
+    </section>
+
+    <section class="account-card" data-account-view="recover" hidden>
+      <p class="eyebrow">Estamos para ayudarte</p>
+      <h1>Recuperar acceso</h1>
+      <p class="account-intro">Déjanos tu correo y te orientamos.</p>
+      <form class="account-form" data-form="recover">
+        <label for="correo-recuperacion">Correo</label>
+        <input id="correo-recuperacion" name="correo" type="email" autocomplete="email" required>
+        <p class="recovery-status" data-recovery-status role="status" hidden></p>
+        <button class="button button-primary button-full" type="submit">Continuar</button>
+      </form>
+      <div class="account-links">
+        <a href="#ingresar" data-show-form="login">Volver a iniciar sesión</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html"><span class="brand-name">bodylove<span>u</span><small>♥</small></span></a>
+    <p>Fábrica de vestidos en Barquisimeto, Venezuela · Ama tu cuerpo.</p>
+  </footer>
+</body>
+</html>

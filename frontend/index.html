@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bodyloveu | Vestidos hechos para ti</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/datos.js"></script>
+  <script src="js/prendas.js"></script>
+  <script src="js/demo-roles.js"></script>
+  <script src="js/api-client.js"></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Navegación principal">
+      <div class="auth-actions" data-auth-header></div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero hero-editorial">
+      <div class="hero-message">
+        <p class="eyebrow">Colección Bodyloveu</p>
+        <h1>Viste como te sientes.<br><span>Ama tu cuerpo.</span></h1>
+        <a class="button button-primary" href="#catalogo">Descubrir vestidos</a>
+      </div>
+      <div class="hero-editorial-art" aria-label="Selección de vestidos">
+        <figure class="hero-look hero-look-white">
+          <div class="hero-look-image"><img src="img/recortes/vestido-004.png" alt="Vestido 004 en color blanco"></div>
+        </figure>
+        <figure class="hero-look hero-look-wine">
+          <div class="hero-look-image"><img src="img/recortes/vestido-006.png" alt="Vestido 006 en color vinotinto"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="catalogo">
+      <div class="section-heading">
+        <div>
+          <h2>Elige tu vestido</h2>
+        </div>
+        <p>Selecciona un color para ver cómo luce.</p>
+      </div>
+      <div class="product-grid" id="products-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="instagram-panel">
+      <div>
+        <p class="eyebrow">Más de Bodyloveu</p>
+        <h2>Descubre más modelos en Instagram</h2>
+      </div>
+      <a class="button button-primary" href="https://www.instagram.com/BODYLOVEU_/" target="_blank" rel="noopener noreferrer">Visitar @BODYLOVEU_</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html"><span class="brand-name">bodylove<span>u</span><small>♥</small></span></a>
+    <p>Fábrica de vestidos en Barquisimeto, Venezuela · Ama tu cuerpo.</p>
+  </footer>
+
+  <div class="drawer-backdrop" data-cart-backdrop hidden></div>
+  <aside class="cart-drawer" id="cart-drawer" data-cart-drawer aria-label="Carrito de compras" aria-hidden="true">
+    <header class="drawer-header">
+      <div>
+        <p class="eyebrow">Tu selección</p>
+        <h2>Carrito</h2>
+      </div>
+      <button class="icon-button" type="button" aria-label="Cerrar carrito" data-close-cart>×</button>
+    </header>
+    <div class="drawer-content" data-cart-items></div>
+    <footer class="drawer-footer">
+      <div class="subtotal-line">
+        <span>Subtotal</span>
+        <strong class="price" data-cart-total>$0,00</strong>
+      </div>
+      <a class="button button-primary button-full" href="carrito.html">Ver carrito</a>
+    </footer>
+  </aside>
+
+  <div class="whatsapp-widget">
+    <button class="whatsapp-button" type="button" aria-expanded="false" aria-controls="whatsapp-options" data-whatsapp-toggle>WhatsApp</button>
+    <div class="whatsapp-options" id="whatsapp-options" hidden>
+      <button type="button" data-whatsapp-message="consultar">Consultar una prenda</button>
+      <button type="button" data-whatsapp-message="problema">Reportar un problema con una prenda</button>
+      <button type="button" data-whatsapp-message="pedido">Preguntar por mi pedido</button>
+    </div>
+  </div>
+
+</body>
+</html>

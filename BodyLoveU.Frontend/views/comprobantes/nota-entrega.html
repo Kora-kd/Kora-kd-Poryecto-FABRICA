@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Nota de entrega | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../publico/index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta">
+      <div class="auth-actions" data-auth-header></div>
+    </nav>
+  </header>
+
+  <main class="role-page">
+    <a class="back-link" href="../publico/carrito.html">← Volver al carrito</a>
+    <header class="role-heading">
+      <div>
+        <p class="eyebrow">Comprobantes · Vista de maqueta</p>
+        <h1>Nota de entrega</h1>
+        <p class="fine-print">Documento no fiscal generado cuando el pedido esté registrado y confirmado.</p>
+      </div>
+      <button class="button button-outline" type="button" onclick="window.print()">Imprimir</button>
+    </header>
+
+    <section class="admin-table-card" data-tilt>
+      <div class="role-section-head">
+        <div>
+          <p class="eyebrow">Bodyloveu · Barquisimeto, Venezuela</p>
+          <h2>Nota de entrega</h2>
+        </div>
+        <span class="status-badge status-pending">Pendiente de pedido confirmado</span>
+      </div>
+      <div class="responsive-table">
+        <div class="table-row table-head">
+          <strong>Prenda</strong>
+          <strong>Color / Cantidad</strong>
+          <strong>Subtotal</strong>
+        </div>
+        <p class="empty-state">La nota mostrará cliente, prendas, colores, modalidad de entrega y totales al conectar el backend (`delivery_notes`).</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="../publico/index.html"><span class="brand-name">bodylove<span>u</span><small>♥</small></span></a>
+    <p>Fábrica de vestidos en Barquisimeto, Venezuela · Ama tu cuerpo.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de asesora | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/data/prendas.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body data-role-page="asesora">
+  <header class="site-header">
+    <a class="brand" href="../publico/index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
+  </header>
+  <main class="role-page">
+    <header class="role-heading">
+      <div><p class="eyebrow">Área de equipo · Vista de maqueta</p><h1>Pedidos y ventas</h1><p class="fine-print">Los pedidos mostrados son ilustrativos; los datos reales requieren conexión al backend.</p></div>
+      <button class="button button-primary" type="button" data-demo-action="Inventario abierto para consulta">Consultar inventario</button>
+    </header>
+    <section class="role-metrics" aria-label="Resumen de pedidos">
+      <article><span>Pendientes</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
+      <article><span>Aprobados</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
+      <article><span>Rechazados / Cancelados</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
+      <article><span>Incidencia de stock</span><strong>—</strong><small>Sin conexión a inventario</small></article>
+    </section>
+    <nav class="role-tabs" aria-label="Estados de pedidos">
+      <button class="role-tab is-active" type="button" data-role-filter="todos">Todos</button>
+      <button class="role-tab" type="button" data-role-filter="pendiente">Pendiente de pago</button>
+      <button class="role-tab" type="button" data-role-filter="confirmado">Pagado / Confirmado</button>
+      <button class="role-tab" type="button" data-role-filter="cancelado">Rechazados / Cancelados</button>
+      <button class="role-tab" type="button" data-role-filter="incidencia">Incidencia de stock</button>
+    </nav>
+    <section class="role-grid">
+      <article class="order-card" data-status="pendiente">
+        <div class="order-card-head"><div><span class="status-badge status-pending">Pendiente de pago</span><h2>Pedido #BL-001</h2></div><strong>$30,00</strong></div>
+        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
+        <ul><li>Vestido 001 · Negro · 2 unidades</li><li>Vestido 002 · Beige · 1 unidad</li></ul>
+        <dl><div><dt>Entrega</dt><dd>MRW nacional</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 1234</dd></div></dl>
+        <div class="card-actions"><button class="button button-primary" type="button" data-demo-action="No se descontó stock. La confirmación requiere conexión al backend y verificación de disponibilidad.">Confirmar pago y descontar stock</button><button class="button button-outline" type="button" data-demo-action="El chat se habilitará al conectar los datos del cliente.">WhatsApp</button></div>
+      </article>
+      <article class="order-card" data-status="confirmado">
+        <div class="order-card-head"><div><span class="status-badge status-confirmed">Pagado / Confirmado</span><h2>Pedido #BL-002</h2></div><strong>$45,00</strong></div>
+        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
+        <ul><li>Vestido 006 · Vinotinto · 3 unidades</li></ul>
+        <dl><div><dt>Entrega</dt><dd>Delivery</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 5678</dd></div></dl>
+        <div class="card-actions"><button class="button button-outline" type="button" data-demo-action="Chat de WhatsApp preparado">WhatsApp</button></div>
+      </article>
+      <article class="order-card" data-status="incidencia">
+        <div class="order-card-head"><div><span class="status-badge status-warning">Incidencia de stock</span><h2>Pedido #BL-003</h2></div><strong>$15,00</strong></div>
+        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
+        <ul><li>Vestido 008 · Blanco · 2 unidades</li></ul>
+        <dl><div><dt>Entrega</dt><dd>Retiro en tienda física</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 9012</dd></div></dl>
+        <div class="card-actions"><button class="button button-primary" type="button" data-demo-action="Acción demo: reponer inventario">Reponer stock</button></div>
+      </article>
+    </section>
+    <section class="request-board">
+      <div><p class="eyebrow">Solicitudes</p><h2>Colores especiales</h2></div>
+      <article><strong>Solicitudes especiales</strong><p>Las solicitudes aparecerán aquí al conectar el backend. [PENDIENTE-05] El flujo de rechazo de colores está por definir.</p><button class="button button-outline" type="button" data-demo-action="La revisión de solicitudes requiere conexión al backend.">Revisar</button></article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrito | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/data/prendas.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body data-cart-page>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta">
+      <div class="auth-actions" data-auth-header></div>
+    </nav>
+  </header>
+  <main class="cart-page">
+    <a class="back-link" href="index.html">← Seguir viendo vestidos</a>
+    <div class="section-heading">
+      <h1>Tu carrito</h1>
+      <p>Revisa las prendas seleccionadas.</p>
+    </div>
+    <div class="wholesale-banner" data-wholesale-banner>
+      <span>Modalidad Detal</span>
+      <small>La modalidad Mayor se prepara con un mínimo editable de 6 unidades.</small>
+    </div>
+    <div class="checkout-layout">
+      <section class="checkout-items" data-cart-items aria-live="polite"></section>
+      <aside class="order-summary">
+        <h2>Resumen</h2>
+        <div class="subtotal-line">
+          <span>Subtotal</span>
+          <strong class="price" data-cart-total>$0,00</strong>
+        </div>
+        <fieldset class="delivery-options">
+          <legend>Entrega nacional</legend>
+          <label class="delivery-option"><input type="radio" name="entrega" value="MRW nacional" checked><span><strong>MRW nacional</strong><small>Pago a destino</small></span></label>
+          <label class="delivery-option"><input type="radio" name="entrega" value="Envio regional"><span><strong>Envio regional</strong><small>Costo coordinado por WhatsApp</small></span></label>
+          <label class="delivery-option"><input type="radio" name="entrega" value="Delivery"><span><strong>Delivery</strong><small>Pago a destino</small></span></label>
+          <label class="delivery-option"><input type="radio" name="entrega" value="Retiro"><span><strong>Retiro en tienda física</strong><small>Coordinar horario</small></span></label>
+        </fieldset>
+        <fieldset class="payment-options">
+          <legend>Método de pago</legend>
+          <label class="delivery-option"><input type="radio" name="pago" value="Pago Movil" checked><span><strong>Pago Móvil</strong><small>Monto y datos informados por la asesora</small></span></label>
+          <label class="delivery-option"><input type="radio" name="pago" value="Binance"><span><strong>Binance</strong><small>[PENDIENTE-01] Datos por completar</small></span></label>
+        </fieldset>
+        <label class="account-form" for="referencia">Últimos 4 dígitos de referencia</label>
+        <input class="reference-input" id="referencia" name="referencia" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000">
+        <button class="button button-primary button-full" type="button" data-checkout-whatsapp>Continuar a WhatsApp</button>
+        <p class="fine-print">El pago y el envío se coordinan directamente con una asesora.</p>
+        <p class="stock-note">El pedido nace en <strong>Pendiente de pago</strong>. El stock se descuenta únicamente cuando la asesora confirme el pago.</p>
+      </aside>
+    </div>
+    <section class="cart-extras">
+      <article class="request-card">
+        <p class="eyebrow">RN-08</p>
+        <h2>Solicitar un color</h2>
+        <p>Pide un color no disponible o personalizado para evaluar su fabricación.</p>
+        <form data-special-request>
+          <label for="solicitud-color">Color solicitado</label>
+          <input id="solicitud-color" name="color" type="text" placeholder="Describe el color">
+          <label for="solicitud-prenda">Prenda</label>
+          <select id="solicitud-prenda" name="prenda">
+            <option value="">Sin prenda específica</option>
+            <option>Vestido 001</option><option>Vestido 002</option><option>Vestido 003</option>
+            <option>Vestido 004</option><option>Vestido 005</option><option>Vestido 006</option>
+            <option>Vestido 007</option><option>Vestido 008</option>
+          </select>
+          <button class="button button-outline" type="submit">Enviar solicitud por WhatsApp</button>
+        </form>
+      </article>
+      <article class="documents-card">
+        <p class="eyebrow">Comprobantes</p>
+        <h2>Notas del pedido</h2>
+        <div class="document-preview">
+          <div class="tilt-card" data-tilt><strong>Nota de entrega</strong><span>Pendiente de pedido registrado y confirmado</span><small>La nota mostrará cliente, prendas, colores y entrega cuando exista un pedido.</small></div>
+          <div class="tilt-card" data-tilt><strong>Nota de factura no fiscal</strong><span>Pendiente de confirmación del pago</span><small>La tasa BCV y los totales se completarán desde la integración correspondiente.</small></div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de super administrador | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css">
+  <script src="../../assets/js/datos.js"></script>
+  <script src="../../assets/data/prendas.js"></script>
+  <script src="../../assets/js/demo-roles.js"></script>
+  <script src="../../assets/js/auth.js" defer></script>
+  <script src="../../assets/js/app.js" defer></script>
+</head>
+<body data-role-page="superadministrador">
+  <header class="site-header">
+    <a class="brand" href="../publico/index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
+  </header>
+  <main class="role-page">
+    <header class="role-heading"><div><p class="eyebrow">Acceso técnico</p><h1>Super administración</h1></div><nav class="quick-links"><a class="button button-outline" href="../publico/index.html">Catálogo</a><a class="button button-outline" href="asesora.html">Asesora</a><a class="button button-outline" href="administradora.html">Administradora</a></nav></header>
+    <section class="super-layout">
+      <div class="admin-table-card"><div class="role-section-head"><div><p class="eyebrow">RBAC</p><h2>Usuarios y roles</h2></div><button class="button button-primary" type="button" data-demo-action="La gestión de usuarios requiere conexión al backend.">Crear cuenta</button></div>
+        <div class="responsive-table"><div class="table-row table-head"><strong>Usuario</strong><strong>Rol</strong><strong>Acción</strong></div><p class="empty-state">Los usuarios registrados aparecerán aquí.</p></div>
+      </div>
+      <aside class="config-card"><p class="eyebrow">Configuración técnica</p><h2>Tasa BCV</h2><p>Última consulta: <strong>Pendiente de conexión</strong></p><p>Respaldo: <strong>Pendiente de base de datos</strong></p><small>[PENDIENTE-04] Endpoint público por confirmar.</small><hr><h3>Datos de Binance</h3><p>[PENDIENTE-01] Sin datos disponibles.</p></aside>
+    </section>
+    <section class="audit-card"><div class="role-section-head"><div><p class="eyebrow">Auditoría</p><h2>Bitácora de actividad</h2></div><div class="audit-filters"><input type="search" placeholder="Buscar acción" aria-label="Buscar acción"><input type="date" aria-label="Filtrar por fecha"></div></div>
+      <div class="responsive-table"><div class="table-row table-head audit-row"><strong>Fecha / hora</strong><strong>Usuario</strong><strong>Rol</strong><strong>Acción</strong></div><p class="empty-state">No hay eventos de auditoría disponibles.</p></div>
+    </section>
+  </main>
+</body>
+</html>
