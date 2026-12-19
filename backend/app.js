@@ -5,6 +5,7 @@ const express = require("express");
 const path = require("node:path");
 const pool = require("./config/db");
 const authRoutes = require("./routes/auth");
+const auditRoutes = require("./routes/bitacora");
 const notesRoutes = require("./routes/notas");
 const orderRoutes = require("./routes/pedidos");
 const garmentRoutes = require("./routes/prendas");
@@ -38,6 +39,7 @@ app.use(cors({
   },
   allowedHeaders: ["Content-Type", "Authorization"],
   methods: ["GET", "POST", "PATCH", "OPTIONS"],
+  credentials: true,
 }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", bitacora);
@@ -61,6 +63,7 @@ app.get("/api/tasa/bcv", async (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/bitacora", auditRoutes);
 app.use("/api/prendas", garmentRoutes);
 app.use("/api/pedidos", orderRoutes);
 app.use("/api/notas", notesRoutes);

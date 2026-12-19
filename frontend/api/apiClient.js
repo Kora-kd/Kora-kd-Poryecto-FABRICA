@@ -26,6 +26,7 @@
 
       const response = await fetch(`${baseUrl}${endpoint}`, {
         ...rest,
+        credentials: "include",
         headers: requestHeaders,
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -85,6 +86,18 @@
       });
     }
 
+    getDeliveryNote(number) {
+      return this.request(`/notas/${encodeURIComponent(number)}`);
+    }
+
+    createDeliveryNote(orderId) {
+      return this.request("/notas", { method: "POST", body: { pedido_id: orderId } });
+    }
+
+    getAuditLog() {
+      return this.request("/bitacora");
+    }
+
     getUbicacion() {
       return this.request("/ubicacion");
     }
@@ -94,7 +107,15 @@
     }
   }
 
-  window.apiClient = new BodyLoveUApiClient();
+  const apiClient = new BodyLoveUApiClient();
+  window.apiClient = apiClient;
   window.API_SESSION_KEY = TOKEN_KEY;
   window.API_BASE_URL = baseUrl;
+  window.apiLogin = credentials => apiClient.login(credentials);
+  window.apiLogout = () => apiClient.logout();
+  window.apiObtenerPrendas = () => apiClient.getPrendas();
+  window.apiCrearPedido = order => apiClient.createOrder(order);
+  window.apiObtenerNotaEntrega = number => apiClient.getDeliveryNote(number);
+  window.apiCrearNotaEntrega = orderId => apiClient.createDeliveryNote(orderId);
+  window.apiObtenerBitacora = () => apiClient.getAuditLog();
 })();

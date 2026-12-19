@@ -14,7 +14,7 @@
   const CART_KEY = "bodyloveu_carrito";
   const STORE_WHATSAPP = "584145550192";
   const ROLES = [
-    { id: "cliente", label: "Cliente", page: "index.html" },
+    { id: "cliente", label: "Cliente", page: "cliente.html" },
     { id: "asesora", label: "Asesora de ventas", page: "asesora.html" },
     { id: "administradora", label: "Administradora", page: "administradora.html" },
     { id: "superadministrador", label: "Superadministrador", page: "super-administrador.html" }
@@ -112,6 +112,7 @@
       "asesora.html": "asesora",
       "administradora.html": "administradora",
       "super-administrador.html": "superadministrador",
+      "cliente.html": "cliente",
       "carrito.html": "cliente",
       "index.html": "cliente"
     };
@@ -262,11 +263,11 @@
     const container = document.querySelector("[data-auth-header]");
     if (!container) return;
     const profile = readSession();
-    const link = container.querySelector(".demo-sim-orders");
+    const link = container.querySelector(".demo-sim-orders, a[href='cliente.html']");
     if (profile?.rol === "cliente" && !link) {
       const orders = document.createElement("a");
       orders.className = "header-link demo-sim-orders";
-      orders.href = "#demo-sim-client-history";
+      orders.href = "cliente.html";
       orders.textContent = "Mis pedidos";
       const profileMenu = container.querySelector(".profile-menu");
       container.insertBefore(orders, profileMenu || null);
@@ -501,6 +502,28 @@
     addBannerForRolePage();
     decorateHeader();
   }
+
+  window.bodyloveuDemo = {
+    getCustomerData() {
+      const profile = readSession();
+      if (profile?.rol !== "cliente") return null;
+      const state = readState();
+      return {
+        orders: state.orders
+          .filter(order => order.owner === profile.id)
+          .map(order => JSON.parse(JSON.stringify(order))),
+        requests: state.requests
+          .filter(request => request.clientId === profile.id || request.client === profile.nombre)
+          .map(request => JSON.parse(JSON.stringify(request))),
+      };
+    },
+    getCustomerOrder(id) {
+      const profile = readSession();
+      if (profile?.rol !== "cliente") return null;
+      const order = readState().orders.find(item => item.id === id && item.owner === profile.id);
+      return order ? JSON.parse(JSON.stringify(order)) : null;
+    },
+  };
 
   function updatePermissions() {
     const profile = readSession();

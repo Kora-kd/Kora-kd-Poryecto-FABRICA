@@ -1,5 +1,5 @@
 const RUTAS_POR_ROL = {
-  cliente: "index.html",
+  cliente: "cliente.html",
   asesora: "asesora.html",
   administradora: "administradora.html",
   superadministrador: "super-administrador.html"
@@ -30,19 +30,23 @@ function actualizarCabecera(sesion) {
     ? '<a class="header-link" href="#catalogo">Catálogo</a>'
     : '<a class="header-link" href="index.html">Inicio</a>';
   const panel = sesion ? RUTAS_POR_ROL[sesion.rol] : "";
-  const panelLink = panel && panel !== "index.html"
+  const panelLink = panel && sesion.rol !== "cliente"
     ? `<a class="header-link" href="${panel}">Mi panel</a>`
     : "";
   const cartCount = document.querySelector("[data-cart-count]")?.textContent || "0";
   const cartLink = !puedeComprar || enCarrito
     ? ""
     : `<a class="header-cart" href="carrito.html">Carrito <span class="cart-count" data-cart-count>${cartCount}</span></a>`;
+  const ordersLink = sesion?.rol === "cliente"
+    ? '<a class="header-link" href="cliente.html">Mis pedidos</a>'
+    : "";
   const vistaRapida = enCatalogo && puedeComprar
     ? '<button class="quick-view-button" type="button" data-open-cart aria-controls="cart-drawer">Vista rápida</button>'
     : "";
   contenedor.innerHTML = `
     ${inicioLink}
     ${panelLink}
+    ${ordersLink}
     ${cartLink}
     ${vistaRapida}
     ${sesion ? crearMenuPerfil(sesion) : '<a class="header-link" href="login.html">Iniciar sesión</a>'}

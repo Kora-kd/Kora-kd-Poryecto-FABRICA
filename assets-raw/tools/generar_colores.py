@@ -293,7 +293,7 @@ def crear_mascaras(solo_numero=None):
     ajustes = json.loads(
         (ASSETS_RAW / "config" / "mascaras.json").read_text(encoding="utf-8")
     )
-    carpeta_salida = FRONTEND / "img" / "mascaras"
+    carpeta_salida = FRONTEND / "mascaras"
     carpeta_salida.mkdir(parents=True, exist_ok=True)
 
     numeros = (solo_numero,) if solo_numero is not None else range(1, 9)
@@ -437,7 +437,7 @@ def generar_colores(solo_numero=None):
         clave = "vestido-{:03d}".format(numero)
         foto = Image.open(FRONTEND / "img" / "recortes" / (clave + ".png")).convert("RGBA")
         mascara = Image.open(
-            FRONTEND / "img" / "mascaras" / ("mascara-{:03d}.png".format(numero))
+            FRONTEND / "mascaras" / ("mascara-{:03d}.png".format(numero))
         ).convert("L")
         for slug, _, color_hex in COLORES:
             destino = carpeta / "{}-{}.png".format(clave, slug.replace("_", "-"))
