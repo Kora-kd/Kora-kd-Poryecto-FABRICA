@@ -128,7 +128,7 @@ async function cargarProducto(db, prenda) {
                         FROM imagenes_variante i WHERE i.id_variante = v.id_variante), '[]') AS imagenes,
               (SELECT j.error FROM trabajos_imagen j WHERE j.id_variante = v.id_variante
                ORDER BY j.creado_en DESC LIMIT 1) AS error
-       FROM variantes_prenda v WHERE v.id_prenda = $1 ORDER BY v.creado_en, v.nombre`, id),
+       FROM variantes_prenda v WHERE v.id_prenda = $1 ORDER BY v.creado_en, v.nombre, v.id_variante`, id),
     await composicion.cargarFotos(db, prenda.id_prenda),
   ];
   const { rows: colores } = await db.query("SELECT id_color, hex FROM colores");

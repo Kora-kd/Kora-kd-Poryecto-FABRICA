@@ -56,7 +56,14 @@ function variantesDe(prenda) {
 
 function varianteInicial(prenda) {
   const variantes = variantesDe(prenda);
-  return variantes.find(v => v.predeterminada) || variantes[0];
+  return variantes.find(v => v.predeterminada) || variantes.find(v => existenciasDe(v) > 0) || variantes[0];
+}
+
+/** Fondo de la muestra: un tono, o franjas si la variante combina colores en varias capas. */
+function fondoMuestra({ hex, tonos }) {
+  if (!tonos || tonos.length < 2) return `background-color:${hex}`;
+  const paso = 100 / tonos.length;
+  return `background:linear-gradient(135deg, ${tonos.map((tono, i) => `${tono} ${i * paso}% ${(i + 1) * paso}%`).join(", ")})`;
 }
 
 /** Existencias de una talla, o de todas si no se indica. null = sin dato (catálogo de respaldo). */
@@ -117,7 +124,7 @@ function renderCatalogo(prendas = catalogoActual) {
       <button
         class="swatch"
         type="button"
-        style="background-color:${escaparHtml(variante.hex)}"
+        style="${escaparHtml(fondoMuestra(variante))}"
         aria-label="${escaparHtml(variante.nombre)}"
         aria-pressed="${variante.color === inicial.color && variante.id === inicial.id}"
         title="${escaparHtml(variante.nombre)}"
@@ -331,13 +338,13 @@ function configurarHeroDestacado() {
   const comprables = variantes.map(variante => disponibilidad(prenda, variante).comprable);
   // Si la portada escrita en el HTML es de esta prenda, se respeta su color.
   let actual = variantes.findIndex(v => v.imagen === imagen.getAttribute("src"));
-  if (actual < 0) actual = variantes.indexOf(variantes.find(v => v.predeterminada) || variantes[0]);
+  if (actual < 0) actual = Math.max(0, variantes.findIndex(v => v.color === varianteInicial(prenda).color && v.id === varianteInicial(prenda).id));
 
   hero.querySelector(".hero-product-controls").setAttribute("aria-label", `Colores de ${prenda.nombre}`);
   document.querySelector("[data-hero-price]").textContent = `$${Number(prenda.precioDetal).toFixed(2)} USD`;
   swatches.innerHTML = variantes.map((variante, indice) => {
     const aviso = comprables[indice] ? "" : " (agotado)";
-    return `<button class="hero-swatch" type="button" style="background-color:${escaparHtml(variante.hex)}"
+    return `<button class="hero-swatch" type="button" style="${escaparHtml(fondoMuestra(variante))}"
       aria-label="${escaparHtml(variante.nombre)}${aviso}" title="${escaparHtml(variante.nombre)}${aviso}"
       data-hero-color="${indice}" ${comprables[indice] ? "" : "disabled"}></button>`;
   }).join("");

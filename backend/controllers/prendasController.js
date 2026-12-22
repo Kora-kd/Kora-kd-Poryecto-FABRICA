@@ -26,9 +26,12 @@ function consultaPrendas(filtro) {
                      'id', v.id_variante, 'nombre', v.nombre, 'color', c.codigo, 'hex', c.hex,
                      'imagen', v.imagen_url, 'miniatura', v.miniatura_url,
                      'predeterminada', v.predeterminada,
+                     'tonos', (SELECT jsonb_agg(k.hex ORDER BY cp.orden, cp.creado_en) FROM variante_capas vc
+                               JOIN capas_prenda cp USING (id_capa) JOIN colores k ON k.id_color = vc.id_color
+                               WHERE vc.id_variante = v.id_variante HAVING COUNT(*) > 1),
                      'tallas', (SELECT COALESCE(jsonb_object_agg(t.talla, t.stock), '{}') FROM variante_tallas t
                                 WHERE t.id_variante = v.id_variante))
-                   ORDER BY v.creado_en, c.nombre)
+                   ORDER BY v.creado_en, v.nombre, v.id_variante)
             FROM variantes_prenda v JOIN colores c ON c.id_color = v.id_color
             WHERE v.id_prenda = p.id_prenda AND ${VENDIBLE}) AS variantes,
            p.tallas

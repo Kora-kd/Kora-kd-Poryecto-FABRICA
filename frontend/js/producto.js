@@ -26,9 +26,9 @@
     }
   }
 
-  function muestra({ hex, nombre }, atributos, pulsada) {
-    return `<button class="swatch" type="button" style="background-color:${escaparHtml(hex)}" title="${escaparHtml(nombre)}"
-      aria-label="${escaparHtml(nombre)}" aria-pressed="${pulsada}" ${atributos}></button>`;
+  function muestra(opcion, atributos, pulsada) {
+    return `<button class="swatch" type="button" style="${escaparHtml(fondoMuestra(opcion))}" title="${escaparHtml(opcion.nombre)}"
+      aria-label="${escaparHtml(opcion.nombre)}" aria-pressed="${pulsada}" ${atributos}></button>`;
   }
 
   function dibujar() {
