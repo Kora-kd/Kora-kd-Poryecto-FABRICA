@@ -790,3 +790,46 @@ h1, h2, h3, .brand-name, .price {
   .account-links { flex-direction: column; }
   .role-page { width: calc(100% - 28px); padding: 52px 0; }
 }
+
+/* Tallas, existencias y página de detalle */
+.product-card .product-image-wrap { color: inherit; }
+.product-card h3 a:hover { color: var(--fuchsia); }
+.card-size { margin-bottom: 10px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.card-size select { min-height: 36px; flex: 1; padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--white); color: var(--plum); }
+.card-stock { min-height: 17px; margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.button[hidden] { display: none; }
+.button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.garment-placeholder { width: 58px; height: 78px; border-radius: 8px; background: var(--petal); }
+.detalle-page { width: min(1120px, calc(100% - 40px)); min-height: 70vh; margin: 0 auto; padding: 34px 0 76px; }
+.detalle { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; }
+.detalle-foto { height: min(74vh, 700px); display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.detalle-foto img { width: 100%; height: 100%; min-height: 0; object-fit: contain; transition: opacity .15s ease; }
+.detalle-foto img.cargando { opacity: .45; }
+.detalle-miniaturas { margin-top: 10px; display: flex; gap: 9px; overflow-x: auto; padding: 3px; }
+.detalle-miniaturas button { flex: 0 0 68px; height: 86px; padding: 3px; border: 2px solid var(--line); border-radius: 10px; background: var(--white); }
+.detalle-miniaturas button[aria-pressed="true"] { border-color: var(--pink); }
+.detalle-miniaturas img { width: 100%; height: 100%; object-fit: contain; }
+.detalle-datos h1 { margin: 6px 0 4px; font-size: clamp(32px, 4.4vw, 48px); line-height: 1; }
+.detalle-datos .product-price { font-size: 32px; }
+.detalle-descripcion { max-width: 60ch; line-height: 1.6; white-space: pre-line; }
+.detalle-opcion { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.detalle-opcion legend { margin-bottom: 10px; padding: 0; font-size: 14px; font-weight: 700; }
+.detalle-opcion legend span { color: var(--muted); }
+.detalle-opcion .swatches { gap: 14px; margin: 0; padding: 4px; }
+.detalle-opcion .swatch { width: 38px; height: 38px; }
+.detalle-original { min-height: 38px; padding: 5px 13px; border: 1px solid var(--line); border-radius: 20px; background: var(--white); color: var(--plum); font-size: 13px; font-weight: 700; }
+.detalle-original[aria-pressed="true"] { border-color: var(--pink); background: #FFF3F8; color: var(--wine); }
+.detalle-tallas { display: flex; flex-wrap: wrap; gap: 9px; }
+.detalle-tallas label { position: relative; cursor: pointer; }
+.detalle-tallas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.detalle-tallas span { min-width: 52px; min-height: 44px; padding: 6px 14px; display: grid; place-content: center; text-align: center; border: 1px solid var(--line); border-radius: 11px; font-weight: 700; }
+.detalle-tallas small { display: block; font-size: 10px; }
+.detalle-tallas :checked + span { border-color: var(--wine); background: var(--wine); color: var(--white); }
+.detalle-tallas :disabled + span { opacity: .6; border-style: dashed; }
+.detalle-tallas :focus-visible + span, .swatch:focus-visible, .detalle-original:focus-visible, .detalle-miniaturas button:focus-visible { outline: 3px solid var(--fuchsia); outline-offset: 2px; }
+.detalle-estado { min-height: 22px; margin: 20px 0 10px; font-size: 14px; font-weight: 700; color: var(--wine); }
+.detalle-datos .button-full + .button-full { margin-top: 10px; }
+@media (max-width: 760px) {
+  .detalle { grid-template-columns: minmax(0, 1fr); }
+  .detalle-foto { height: 62vh; }
+}

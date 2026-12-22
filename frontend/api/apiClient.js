@@ -5,9 +5,9 @@
   const configuredBaseUrl = window.BODYLOVEU_API_BASE_URL
     || document.querySelector('meta[name="api-base-url"]')?.content;
   const localHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  // Live Server (5500) y el servidor estático de Python (8000) no sirven la API.
   const separateLocalFrontend = localHost
-    && window.location.port
-    && window.location.port !== "3000";
+    && ["5500", "8000"].includes(window.location.port);
   const localApiOrigin = window.location.protocol === "https:"
     ? `https://${window.location.hostname}:3000`
     : `http://${window.location.hostname || "localhost"}:3000`;
@@ -18,18 +18,20 @@
 
   class BodyLoveUApiClient {
     async request(endpoint, options = {}) {
-      const { token, headers = {}, body, ...rest } = options;
+      const { token, headers = {}, body, file, asBlob, ...rest } = options;
       const storedToken = token || localStorage.getItem(TOKEN_KEY);
       const requestHeaders = { ...headers };
       if (body !== undefined) requestHeaders["Content-Type"] = "application/json";
+      if (file) requestHeaders["Content-Type"] = file.type;
       if (storedToken) requestHeaders.Authorization = `Bearer ${storedToken}`;
 
       const response = await fetch(`${baseUrl}${endpoint}`, {
         ...rest,
         credentials: "include",
         headers: requestHeaders,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: file || (body === undefined ? undefined : JSON.stringify(body)),
       });
+      if (asBlob && response.ok) return response.blob();
       const text = await response.text();
       let payload = null;
       if (text) {
@@ -50,6 +52,21 @@
 
     getPrendas() {
       return this.request("/prendas");
+    }
+
+    getPrenda(code) {
+      return this.request(`/prendas/${encodeURIComponent(code)}`);
+    }
+
+    /** Vista previa de una combinación { idCapa: codigoColor }. */
+    getVistaPrevia(code, colors, signal) {
+      const combination = Object.entries(colors).map(([layer, color]) => `${layer}:${color}`).join(",");
+      return this.request(`/prendas/${encodeURIComponent(code)}/vista?c=${encodeURIComponent(combination)}`, { signal });
+    }
+
+    /** Rutas de /api/admin. `options` admite body, file y asBlob. */
+    admin(method, path, options = {}) {
+      return this.request(`/admin${path}`, { method, ...options });
     }
 
     getColorSuggestions() {
@@ -123,8 +140,14 @@
     }
   }
 
+  /** Las imágenes generadas (/media/…) viven en el servidor de la API. */
+  function resolverImagen(url) {
+    return url?.startsWith("/media/") ? baseUrl.replace(/\/api$/, "") + url : url || "";
+  }
+
   const apiClient = new BodyLoveUApiClient();
   window.apiClient = apiClient;
+  window.resolverImagen = resolverImagen;
   window.API_SESSION_KEY = TOKEN_KEY;
   window.API_BASE_URL = baseUrl;
   window.apiLogin = credentials => apiClient.login(credentials);

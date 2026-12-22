@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Producto | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/datos.js"></script>
+  <script src="js/prendas.js"></script>
+  <script src="api/apiClient.js"></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/producto.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio"><span class="brand-name">bodyloveu</span></a>
+    <nav class="primary-navigation" aria-label="Navegación principal">
+      <a class="header-link" href="index.html">Inicio</a>
+      <a class="header-link" href="index.html#catalogo">Catálogo</a>
+      <a class="header-cart" href="carrito.html">Carrito <span class="cart-count" data-cart-count>0</span></a>
+    </nav>
+    <div class="header-auth" data-auth-header></div>
+  </header>
+  <main class="detalle-page">
+    <a class="back-link" href="index.html#catalogo">← Volver al catálogo</a>
+    <div data-detalle aria-live="polite"><p class="empty-state">Cargando prenda…</p></div>
+  </main>
+</body>
+</html>

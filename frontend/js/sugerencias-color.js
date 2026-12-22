@@ -10,7 +10,7 @@
     APROBADA: "Aprobada",
     DESCARTADA: "Descartada",
   };
-  const productos = typeof PRENDAS !== "undefined" ? PRENDAS : [];
+  let productos = typeof PRENDAS !== "undefined" ? PRENDAS : [];
   let sugerencias = [];
   let indiceProducto = 0;
   let disponibilidadServidor = null;
@@ -174,13 +174,7 @@
     const textarea = document.querySelector("#suggestion-text");
     if (subtitle) subtitle.textContent = `Cuéntanos qué tonos te encantarían en el vestido ${name}.`;
     if (textarea) textarea.placeholder = `Ej. Me gustaría el vestido ${name} en el color de tu preferencia`;
-    const inicialPorPrenda = typeof COLOR_INICIAL_POR_PRENDA !== "undefined"
-      ? COLOR_INICIAL_POR_PRENDA
-      : {};
-    const originalColor = indiceProducto === 0
-      ? "rojo"
-      : (inicialPorPrenda[product.id] || "negro");
-    image.src = product.imagenes?.[originalColor] || Object.values(product.imagenes || {})[0] || "";
+    image.src = urlImagen((indiceProducto === 0 && product.imagenes?.rojo) || varianteInicial(product).imagen);
     image.alt = "Vestido";
   }
 
@@ -288,6 +282,13 @@
       if (history) history.innerHTML = '<p class="form-error" role="alert">No se pudo cargar el historial de sugerencias.</p>';
       return;
     }
+
+    document.addEventListener("catalogo-listo", event => {
+      productos = event.detail;
+      indiceProducto = 0;
+      pintarCarrusel();
+      pintarDisponibilidad(profile);
+    });
 
     carousel?.addEventListener("click", event => {
       const button = event.target.closest("[data-suggestion-step]");

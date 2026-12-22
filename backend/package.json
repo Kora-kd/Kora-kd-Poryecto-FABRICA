@@ -5,7 +5,10 @@
   "description": "API REST de Bodyloveu",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "importar-catalogo": "node scripts/importar-catalogo-previo.js",
+    "limpiar-medios": "node scripts/limpiar-medios.js"
   },
   "engines": {
     "node": ">=18"

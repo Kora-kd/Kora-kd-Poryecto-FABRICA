@@ -382,7 +382,8 @@
   }
 
   function renderAdvisorPage() {
-    if (currentPage() !== "asesora.html") return;
+    // Sin simulación activa, la página muestra los pedidos reales.
+    if (currentPage() !== "asesora.html" || !readSession()) return;
     const main = document.querySelector("main");
     const state = readState();
     const oldMetrics = main.querySelector(".role-metrics");
@@ -424,7 +425,8 @@
   }
 
   function renderAdminPage() {
-    if (currentPage() !== "administradora.html") return;
+    // Sin simulación activa, la página muestra los productos reales.
+    if (currentPage() !== "administradora.html" || !readSession()) return;
     const main = document.querySelector("main");
     const state = readState();
     const catalog = main.querySelector(".catalog-manager");
@@ -433,9 +435,9 @@
     const report = main.querySelector(".admin-report");
     if (!catalog || !config || !advisors || !report) return;
     catalog.innerHTML = `<div class="role-section-head"><div><p class="eyebrow">Catálogo · [SIMULACIÓN]</p><h2>Prendas y variantes</h2></div><span>${state.products.length} vestidos</span></div><div class="garment-list">${state.products.map(productRow).join("")}</div><button class="demo-sim-button demo-sim-button-primary" type="button" data-demo-sim-add>Agregar vestido</button>`;
-    const headingAdd = main.querySelector(".role-heading [data-demo-action]");
+    const headingAdd = main.querySelector(".role-heading [data-admin-new]");
     if (headingAdd) {
-      headingAdd.removeAttribute("data-demo-action");
+      headingAdd.removeAttribute("href");
       headingAdd.dataset.demoSimAdd = "";
     }
     renderAdminConfig(config, state);
@@ -527,7 +529,7 @@
       const productId = String(data.prenda_id || "");
       const color = String(data.color_sugerido || "").trim();
       const note = String(data.nota || "").trim();
-      if (!/^vestido_[0-9]{3}$/.test(productId) || color.length < 2 || color.length > 80 || note.length > 1000) {
+      if (!/^[a-z0-9_]{3,30}$/i.test(productId) || color.length < 2 || color.length > 80 || note.length > 1000) {
         throw new Error("La prenda, el color o la nota no son válidos.");
       }
       const suggestions = readColorSuggestions();

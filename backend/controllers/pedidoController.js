@@ -6,6 +6,10 @@ function httpError(status, message) {
   return error;
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const PRODUCT_CODE = /^[a-z0-9_]{3,30}$/i;
+const COLOR_CODE = /^[a-z0-9_]{2,40}$/i;
+
 function normalizeItems(items) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
     throw httpError(400, "El pedido debe contener entre 1 y 50 variantes.");
@@ -13,29 +17,62 @@ function normalizeItems(items) {
 
   const merged = new Map();
   for (const item of items) {
-    if (!item || typeof item !== "object") {
-      throw httpError(400, "Una prenda, color o cantidad del pedido no es válida.");
-    }
-    const codigo = String(item.prenda || "").trim();
-    const color = String(item.color || "").trim();
-    const cantidad = Number(item.cantidad);
+    const cantidad = Number(item?.cantidad);
+    const talla = item?.talla ? String(item.talla).trim().toUpperCase() : null;
+    // Los carritos anteriores a las variantes solo guardan prenda y color.
+    const variante = item?.variante ? String(item.variante) : null;
+    const codigo = String(item?.prenda || "").trim();
+    const color = String(item?.color || "").trim();
     if (
-      !/^vestido_[0-9]{3}$/.test(codigo)
-      || !/^[a-z0-9_]{2,40}$/i.test(color)
+      !(variante ? UUID_PATTERN.test(variante) : PRODUCT_CODE.test(codigo) && COLOR_CODE.test(color))
+      || (talla && !/^[A-Z0-9/-]{1,10}$/.test(talla))
       || !Number.isInteger(cantidad)
       || cantidad < 1
       || cantidad > 100
     ) {
-      throw httpError(400, "Una prenda, color o cantidad del pedido no es válida.");
+      throw httpError(400, "Una prenda, color, talla o cantidad del pedido no es válida.");
     }
-    const key = `${codigo}:${color}`;
-    merged.set(key, (merged.get(key) || 0) + cantidad);
-    if (merged.get(key) > 100) throw httpError(400, "La cantidad máxima por variante es 100.");
+    const key = JSON.stringify([variante, variante ? null : codigo, variante ? null : color, talla]);
+    const total = (merged.get(key)?.cantidad || 0) + cantidad;
+    if (total > 100) throw httpError(400, "La cantidad máxima por variante es 100.");
+    merged.set(key, { variante, codigo, color, talla, cantidad: total });
   }
-  return [...merged.entries()].map(([key, cantidad]) => {
-    const [codigo, color] = key.split(":");
-    return { codigo, color, cantidad };
-  });
+  return [...merged.values()];
+}
+
+/** Resuelve una línea del pedido con el precio y las existencias del servidor. */
+async function resolveItem(client, item, wholesale) {
+  const { rows } = await client.query(
+    `SELECT p.id_prenda, p.nombre, p.precio_detal, p.precio_mayor, p.permite_encargo, p.tallas,
+            v.id_variante, v.id_color, v.nombre AS variante_nombre, v.imagen_url
+     FROM variantes_prenda v
+     JOIN prendas p ON p.id_prenda = v.id_prenda
+     JOIN colores c ON c.id_color = v.id_color
+     WHERE p.activa AND v.activa AND v.estado = 'aprobada'
+       AND CASE WHEN $1::uuid IS NOT NULL THEN v.id_variante = $1 ELSE p.codigo = $2 AND c.codigo = $3 END
+     ORDER BY v.creado_en
+     LIMIT 1
+     FOR SHARE OF p, v`,
+    [item.variante, item.codigo, item.color],
+  );
+  if (!rows.length) {
+    throw httpError(400, "Una de las prendas ya no está disponible. Quítala del carrito y elige otra.");
+  }
+  const product = rows[0];
+  const talla = item.talla || (product.tallas.length === 1 ? product.tallas[0] : null);
+  if (!talla) throw httpError(400, `Elige la talla de ${product.nombre}.`);
+  const size = await client.query(
+    "SELECT stock FROM variante_tallas WHERE id_variante = $1 AND talla = $2 FOR SHARE",
+    [product.id_variante, talla],
+  );
+  if (!size.rowCount) throw httpError(400, `${product.nombre} no está disponible en la talla ${talla}.`);
+  if (!product.permite_encargo && size.rows[0].stock < item.cantidad) {
+    throw httpError(409, `Solo quedan ${size.rows[0].stock} unidades de ${product.nombre} (${product.variante_nombre}).`);
+  }
+  const precio = wholesale && product.precio_mayor !== null
+    ? Number(product.precio_mayor)
+    : Number(product.precio_detal);
+  return { ...product, talla, cantidad: item.cantidad, precio };
 }
 
 async function createOrder(req, res, next) {
@@ -73,26 +110,11 @@ async function createOrder(req, res, next) {
     const variants = [];
 
     for (const item of items) {
-      const variant = await client.query(
-        `SELECT p.id_prenda, p.codigo, p.nombre, p.precio_detal, p.precio_mayor,
-                c.id_color, c.codigo AS color_codigo, c.nombre AS color_nombre,
-                pc.imagen_url
-         FROM prendas p
-         JOIN prenda_colores pc
-           ON pc.id_prenda = p.id_prenda AND pc.activo = TRUE
-         JOIN colores c ON c.id_color = pc.id_color AND c.activo = TRUE
-         WHERE p.codigo = $1 AND c.codigo = $2 AND p.activa = TRUE
-         FOR SHARE OF p, pc, c`,
-        [item.codigo, item.color],
-      );
-      if (!variant.rowCount) {
-        throw httpError(400, `La variante ${item.codigo} / ${item.color} no está disponible.`);
-      }
-      const product = variant.rows[0];
-      const price = wholesale && product.precio_mayor !== null
-        ? Number(product.precio_mayor)
-        : Number(product.precio_detal);
-      variants.push({ ...product, cantidad: item.cantidad, precio });
+      const line = await resolveItem(client, item, wholesale);
+      // Un carrito antiguo y uno nuevo pueden nombrar la misma variante.
+      const same = variants.find(v => v.id_variante === line.id_variante && v.talla === line.talla);
+      if (same) same.cantidad += line.cantidad;
+      else variants.push(line);
     }
 
     const subtotal = variants.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
@@ -111,8 +133,8 @@ async function createOrder(req, res, next) {
       await client.query(
         `INSERT INTO detalle_pedidos
            (id_pedido, id_prenda, id_color, cantidad, precio_unitario_usd,
-            nombre_prenda, nombre_color, imagen_url)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            nombre_prenda, nombre_color, imagen_url, id_variante, talla)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           order.id_pedido,
           item.id_prenda,
@@ -120,8 +142,10 @@ async function createOrder(req, res, next) {
           item.cantidad,
           item.precio,
           item.nombre,
-          item.color_nombre,
+          item.variante_nombre,
           item.imagen_url,
+          item.id_variante,
+          item.talla,
         ],
       );
     }
@@ -167,6 +191,7 @@ async function listOrders(req, res, next) {
               jsonb_agg(jsonb_build_object(
                 'prenda', d.nombre_prenda,
                 'color', d.nombre_color,
+                'talla', d.talla,
                 'cantidad', d.cantidad,
                 'precio', d.precio_unitario_usd,
                 'imagen', d.imagen_url
@@ -217,33 +242,43 @@ async function changeOrderStatus(req, res, next) {
         throw httpError(409, "El pedido no tiene un pago reportado para verificar.");
       }
 
-      const details = await client.query(
-        `SELECT d.id_prenda, d.id_color, d.cantidad,
-                p.codigo, c.codigo AS color_codigo, pc.stock
+      const { rows: lines } = await client.query(
+        `SELECT d.id_prenda, d.id_color, d.cantidad, d.talla, d.nombre_prenda, d.nombre_color,
+                COALESCE(d.id_variante, (
+                  SELECT v.id_variante FROM variantes_prenda v
+                  WHERE v.id_prenda = d.id_prenda AND v.id_color = d.id_color
+                  ORDER BY v.creado_en LIMIT 1)) AS id_variante
          FROM detalle_pedidos d
-         JOIN prendas p ON p.id_prenda = d.id_prenda
-         JOIN colores c ON c.id_color = d.id_color
-         JOIN prenda_colores pc
-           ON pc.id_prenda = d.id_prenda AND pc.id_color = d.id_color
-         WHERE d.id_pedido = $1
-         ORDER BY d.id_prenda, d.id_color
-         FOR UPDATE OF pc`,
+         WHERE d.id_pedido = $1`,
         [order.id_pedido],
       );
+      // Mismo orden de bloqueo en todas las confirmaciones: evita interbloqueos.
+      lines.sort((a, b) => `${a.id_variante}${a.talla}`.localeCompare(`${b.id_variante}${b.talla}`));
+      const details = { rows: [] };
+      for (const line of lines) {
+        const size = await client.query(
+          "SELECT stock FROM variante_tallas WHERE id_variante = $1 AND talla = COALESCE($2, 'UNICA') FOR UPDATE",
+          [line.id_variante, line.talla],
+        );
+        // Si la talla se retiró después del pedido, cuenta como falta de stock.
+        details.rows.push({ ...line, talla: line.talla || "UNICA", stock: size.rows[0]?.stock ?? 0 });
+      }
       const shortage = details.rows.filter(item => item.stock < item.cantidad);
       if (shortage.length) {
         for (const item of shortage) {
           await client.query(
             `INSERT INTO incidencias_confeccion
-               (id_pedido, id_prenda, id_color, cantidad, detalle, creada_por)
-             VALUES ($1, $2, $3, $4, $5, $6)`,
+               (id_pedido, id_prenda, id_color, cantidad, detalle, creada_por, id_variante, talla)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
             [
               order.id_pedido,
               item.id_prenda,
               item.id_color,
               item.cantidad - item.stock,
-              `Stock insuficiente para ${item.codigo} / ${item.color_codigo}.`,
+              `Stock insuficiente para ${item.nombre_prenda} / ${item.nombre_color} / talla ${item.talla}.`,
               req.user.id,
+              item.id_variante,
+              item.talla,
             ],
           );
         }
@@ -266,17 +301,17 @@ async function changeOrderStatus(req, res, next) {
 
       for (const item of details.rows) {
         const updated = await client.query(
-          `UPDATE prenda_colores
+          `UPDATE variante_tallas
            SET stock = stock - $3, actualizado_en = NOW()
-           WHERE id_prenda = $1 AND id_color = $2
+           WHERE id_variante = $1 AND talla = $2
            RETURNING stock`,
-          [item.id_prenda, item.id_color, item.cantidad],
+          [item.id_variante, item.talla, item.cantidad],
         );
         await client.query(
           `INSERT INTO movimientos_stock
              (id_prenda, id_color, id_pedido, tipo, cambio, stock_anterior,
-              stock_nuevo, motivo, cambiado_por)
-           VALUES ($1, $2, $3, 'confirmacion_pedido', $4, $5, $6, $7, $8)`,
+              stock_nuevo, motivo, cambiado_por, id_variante, talla)
+           VALUES ($1, $2, $3, 'confirmacion_pedido', $4, $5, $6, $7, $8, $9, $10)`,
           [
             item.id_prenda,
             item.id_color,
@@ -286,6 +321,8 @@ async function changeOrderStatus(req, res, next) {
             updated.rows[0].stock,
             "Descuento tras confirmar pago.",
             req.user.id,
+            item.id_variante,
+            item.talla,
           ],
         );
       }
@@ -306,9 +343,9 @@ async function changeOrderStatus(req, res, next) {
 
     await client.query(
       `UPDATE pedidos
-       SET estado = $2,
-           confirmado_en = CASE WHEN $2 = 'pagado_confirmado' THEN NOW() ELSE confirmado_en END,
-           confirmado_por = CASE WHEN $2 = 'pagado_confirmado' THEN $3 ELSE confirmado_por END
+       SET estado = $2::varchar,
+           confirmado_en = CASE WHEN $2::varchar = 'pagado_confirmado' THEN NOW() ELSE confirmado_en END,
+           confirmado_por = CASE WHEN $2::varchar = 'pagado_confirmado' THEN $3::uuid ELSE confirmado_por END
        WHERE id_pedido = $1`,
       [order.id_pedido, target, req.user.id],
     );
