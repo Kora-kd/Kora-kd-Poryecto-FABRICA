@@ -40,8 +40,9 @@ Auditoría hecha sobre el commit `6143471` de `main`. Todo lo que sigue se compr
 ### Defectos previos que bloqueaban el objetivo
 
 1. **Ningún pedido podía registrarse.** `createOrder` usaba `precio`, una variable que no existe (la declarada es `price`), y respondía siempre con error 500.
-2. **`09_modulo_sugerencias_color.sql` no se podía ejecutar.** Faltaba un `;` antes de `END IF`, y al ser una transacción se revertía completa: ni tabla de sugerencias ni rol `almacenista`.
-3. **El panel de administración mostraba datos simulados también a una administradora real**, porque `demo-roles.js` lo redibujaba sin comprobar si había simulación activa.
+2. **Ningún pago podía confirmarse.** La consulta que cambia el estado del pedido fallaba en PostgreSQL por tipos inconsistentes (`42P08`), así que el inventario nunca se descontaba.
+3. **`09_modulo_sugerencias_color.sql` no se podía ejecutar.** Faltaba un `;` antes de `END IF`, y al ser una transacción se revertía completa: ni tabla de sugerencias ni rol `almacenista`.
+4. **El panel de administración mostraba datos simulados también a una administradora real**, porque `demo-roles.js` lo redibujaba sin comprobar si había simulación activa.
 
 ## 2. Arquitectura
 

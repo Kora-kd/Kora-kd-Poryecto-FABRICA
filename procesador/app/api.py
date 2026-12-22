@@ -25,7 +25,8 @@ from motor.imagenes import (
 from . import config, proveedores
 
 VERSION_MOTOR = "1"
-Image.MAX_IMAGE_PIXELS = config.MAX_PIXELES
+# El límite se comprueba al leer la cabecera, antes de decodificar (motor/imagenes.py).
+Image.MAX_IMAGE_PIXELS = None
 cv2.setNumThreads(config.HILOS)
 registro = logging.getLogger("procesador")
 

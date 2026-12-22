@@ -52,7 +52,7 @@ BEGIN
         RAISE EXCEPTION USING
             ERRCODE = '23514',
             CONSTRAINT = 'uq_sugerencias_color_usuario_prenda',
-            MESSAGE = 'Ya existe una sugerencia para este usuario y prenda.'
+            MESSAGE = 'Ya existe una sugerencia para este usuario y prenda.';
     END IF;
 
     RETURN NEW;

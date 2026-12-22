@@ -1,7 +1,7 @@
 const pool = require("../config/db");
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PRODUCT_CODE_PATTERN = /^vestido_[0-9]{3}$/;
+const PRODUCT_CODE_PATTERN = /^[a-z0-9_]{3,30}$/i;
 const RESPONSE_STATES = ["EN_REVISION", "APROBADA", "DESCARTADA"];
 
 function httpError(status, message) {

@@ -16,6 +16,7 @@ router.get("/:numero", authenticate, async (req, res, next) => {
                 jsonb_agg(jsonb_build_object(
                   'prenda', d.nombre_prenda,
                   'color', d.nombre_color,
+                  'talla', d.talla,
                   'cantidad', d.cantidad,
                   'precio', d.precio_unitario_usd
                 ) ORDER BY d.nombre_prenda, d.nombre_color)

@@ -5,6 +5,7 @@ const express = require("express");
 const path = require("node:path");
 const pool = require("./config/db");
 const authRoutes = require("./routes/auth");
+const adminProductRoutes = require("./routes/adminProductos");
 const auditRoutes = require("./routes/bitacora");
 const notesRoutes = require("./routes/notas");
 const orderRoutes = require("./routes/pedidos");
@@ -12,6 +13,8 @@ const garmentRoutes = require("./routes/prendas");
 const colorSuggestionRoutes = require("./routes/sugerenciasColor");
 const locationRoutes = require("./routes/ubicacion");
 const bitacora = require("./middlewares/bitacora");
+const { medios } = require("./services/almacenamiento");
+const trabajos = require("./services/trabajos");
 const { getBcvRate } = require("./services/bcvService");
 
 const app = express();
@@ -39,7 +42,7 @@ app.use(cors({
     return callback(error);
   },
   allowedHeaders: ["Content-Type", "Authorization"],
-  methods: ["GET", "POST", "PATCH", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true,
 }));
 app.use(express.json({ limit: "1mb" }));
@@ -64,6 +67,7 @@ app.get("/api/tasa/bcv", async (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminProductRoutes);
 app.use("/api/bitacora", auditRoutes);
 app.use("/api/prendas", garmentRoutes);
 app.use("/api/sugerencias-color", colorSuggestionRoutes);
@@ -74,6 +78,7 @@ app.use("/api/ubicacion", locationRoutes);
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "Ruta API no encontrada." });
 });
+app.use("/media", medios);
 app.use(express.static(frontendRoot, { index: "index.html" }));
 app.use((req, res) => {
   res.status(404).send("Página no encontrada.");
@@ -83,6 +88,7 @@ app.use((error, req, res, next) => {
   if (!error.status || error.status >= 500) {
     console.error("Error en el servidor:", error);
   }
+  if (error.type === "entity.too.large") error.message = "El archivo supera el tamaño permitido.";
   const status = Number.isInteger(error.status) ? error.status : 500;
   return res.status(status).json({
     error: status < 500 ? error.message : "Error interno del servidor.",
@@ -94,9 +100,21 @@ if (require.main === module) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("PORT debe ser un puerto válido.");
   }
-  app.listen(port, () => {
+  if (!process.env.PROCESADOR_TOKEN) {
+    console.warn("Falta PROCESADOR_TOKEN: la tienda funciona, pero no se podrán procesar imágenes.");
+  }
+  const server = app.listen(port, () => {
     console.log(`Bodyloveu disponible en http://localhost:${port}`);
   });
+  trabajos.iniciar();
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, async () => {
+      server.close();
+      server.closeIdleConnections();
+      await trabajos.detener(); // Termina la imagen en curso.
+      await pool.end();
+    });
+  }
 }
 
 module.exports = app;
