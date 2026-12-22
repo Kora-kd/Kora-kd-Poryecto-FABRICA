@@ -21,6 +21,9 @@ Con una foto que el sistema no conocía, y sin tocar código:
 6. Reiniciar el servidor: todo sigue ahí.
 7. Repetir la vista de las cinco etapas a 375 px de ancho, sin desbordes.
 
+8. Segundo recorrido, con una base limpia: dos fotos en un producto, corregir una máscara y regenerar un producto publicado, restaurar una versión, retirar y volver a publicar, y apagar el procesador con la tienda abierta.
+9. Como asesora: confirmar un pago desde la pantalla (descuenta la talla correcta) y uno sin existencias, que pasa a incidencia. La nota de entrega muestra la talla.
+
 Capturas en [`evidencias/`](evidencias/).
 
 ## Fotografías difíciles
@@ -55,6 +58,9 @@ Medidos en un Mac con Apple Silicon; en un servidor modesto serán mayores.
 - **No se probó** en Windows, en teléfonos físicos, con encajes reales ni con fotos tomadas por el taller. Conviene hacerlo antes de publicar el primer producto.
 - La conversión a bolívares depende de un servicio externo; en las pruebas no respondió y la portada mostró el valor fijo que ya tenía.
 - El alta de personal sigue siendo por SQL.
+- **La nota de entrega se emite solo por la API** (`POST /api/notas`); la asesora no tiene un botón para hacerlo.
+- **Con sesión iniciada, el pedido se registra pero no abre WhatsApp**, aunque el botón diga «Continuar a WhatsApp». Es el comportamiento anterior.
+- Los usuarios y la bitácora de `super-administrador.html` siguen siendo simulados.
 
 ## Archivos
 
@@ -66,5 +72,5 @@ Medidos en un Mac con Apple Silicon; en un servidor modesto serán mayores.
 
 **Modificados**
 - `backend/`: `app.js`, `package.json`, `.env.example`, `routes/{prendas,notas}.js`, `controllers/{pedido,sugerenciasColor}Controller.js`.
-- `frontend/`: `administradora.html`, `super-administrador.html`, `index.html`, `css/styles.css`, `api/apiClient.js`, `js/{app,cliente,demo-roles,nota-entrega,prendas,sugerencias-color}.js`.
+- `frontend/`: `administradora.html`, `asesora.html`, `super-administrador.html`, `index.html`, `css/styles.css`, `api/apiClient.js`, `js/{app,cliente,demo-roles,nota-entrega,prendas,sugerencias-color}.js`.
 - `database/09_modulo_sugerencias_color.sql`, `assets-raw/tools/generar_colores.py`, `.gitignore`, `README.md`.

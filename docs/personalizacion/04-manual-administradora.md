@@ -30,6 +30,8 @@ Una **capa** es una parte que cambia de color por separado: la tela, el cinturó
 | Volver a una máscara anterior | **Versiones**, **Restaurar** |
 | Mover la foto ampliada | **Mover**, o dos dedos en el teléfono |
 
+Si subes varias fotos, marca cada capa **en todas las fotos donde se vea**. Una foto sin marcar conserva allí el color de la capa de atrás, y la etapa 5 te lo avisa.
+
 Las máscaras se guardan al cambiar de etapa o con **Guardar máscaras**.
 
 ## 3. Colores
@@ -38,7 +40,7 @@ Elige los colores de cada capa, aplica una paleta o crea uno con su código y no
 
 ## 4. Previsualización
 
-Desliza sobre la foto para comparar con la original. **Aprueba** las que se ven bien y **rechaza** las demás. Si corriges una máscara, las variantes piden **Regenerar** y volver a aprobar.
+Desliza sobre la foto para comparar con la original. **Aprueba** las que se ven bien y **rechaza** las demás. Si corriges una máscara, las variantes piden **Regenerar** y volver a aprobar. En un producto publicado, cada variante sale de la tienda mientras se regenera y vuelve al aprobarla. Las rechazadas siguen rechazadas.
 
 El color en pantalla es una referencia: los tonos claros pueden verse más oscuros que la muestra.
 

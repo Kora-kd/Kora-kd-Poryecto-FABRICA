@@ -162,6 +162,7 @@ async function cargarProducto(db, prenda) {
     }),
   };
   producto.pendientes = pendientes(producto);
+  producto.avisos = avisos(producto);
   return producto;
 }
 
@@ -181,6 +182,18 @@ function pendientes(producto) {
   }
   if (enVenta.some(v => !Object.keys(v.existencias).length)) faltan.push("Cada variante necesita al menos una talla.");
   return faltan;
+}
+
+/** Lo que conviene revisar sin impedir la publicación: una capa puede no verse en una foto. */
+function avisos(producto) {
+  const enVenta = producto.variantes.filter(v => v.activa && v.estado === "aprobada");
+  const usadas = producto.capas.filter(c => c.visible && enVenta.some(v => c.id in v.capas));
+  return producto.fotos.flatMap((foto, i) => {
+    const sinMarcar = usadas.filter(c => !(c.mascaras[foto.id]?.cobertura > 0)).map(c => `«${c.nombre}»`);
+    return sinMarcar.length && producto.fotos.length > 1
+      ? [`En la foto ${i + 1} no está marcada la capa ${sinMarcar.join(", ")}: si se ve, márcala o la foto no tendrá el color anunciado.`]
+      : [];
+  });
 }
 
 async function responder(res, codigo, status = 200) {
@@ -657,6 +670,7 @@ async function segmentar(req, res) {
     `SELECT COUNT(*)::int AS total FROM trabajos_imagen
      WHERE creado_por = $1 AND tipo <> 'variante' AND estado IN ('pendiente', 'procesando')`, [req.user.id]);
   if (rows[0].total >= 5) throw httpError(429, "Espera a que terminen las selecciones en curso.");
+  await procesador.salud(); // Quien selecciona está esperando: mejor avisar ya que dejarlo en cola.
   const trabajo = await trabajos.encolarSegmentacion(pool, modo, prenda.id_prenda, foto.id_foto, datos, req.user.id);
   trabajos.despertar();
   return res.status(202).json(trabajo);
@@ -874,9 +888,9 @@ async function revisarVariantes(req, res) {
         `UPDATE variantes_prenda SET estado = 'rechazada', aprobada_por = NULL, aprobada_en = NULL, actualizado_en = NOW()
          WHERE id_variante = $1`, [elegidas[0].id]);
     } else {
-      // En bloque solo se rehace lo que cambió o falló.
+      // En bloque solo se rehace lo que cambió o falló; lo rechazado sigue rechazado.
       const aptas = elegidas.filter(v => !enCola(v) && Object.keys(v.capas).length
-        && (req.params.id || v.desactualizada || v.estado === "error"));
+        && (req.params.id || (v.desactualizada && v.estado !== "rechazada") || v.estado === "error"));
       if (!aptas.length) {
         throw httpError(409, req.params.id
           ? "La variante está en proceso o no tiene capas con color."

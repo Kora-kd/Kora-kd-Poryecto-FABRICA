@@ -382,7 +382,8 @@
   }
 
   function renderAdvisorPage() {
-    if (currentPage() !== "asesora.html") return;
+    // Sin simulación activa, la página muestra los pedidos reales.
+    if (currentPage() !== "asesora.html" || !readSession()) return;
     const main = document.querySelector("main");
     const state = readState();
     const oldMetrics = main.querySelector(".role-metrics");

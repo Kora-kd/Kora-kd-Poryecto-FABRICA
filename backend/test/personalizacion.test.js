@@ -186,7 +186,9 @@ test("cambiar una máscara marca la imagen como desactualizada y exige volver a 
   assert.equal((await tienda()).length, 9); // Sigue a la venta con la imagen aprobada.
   ok(await api("POST", ruta("/variantes/regenerar")), 202);
   await enReposo();
-  assert.ok(vestido.variantes.every(v => v.estado === "lista" && !v.desactualizada));
+  const rechazadas = vestido.variantes.filter(v => v.estado === "rechazada");
+  assert.deepEqual(rechazadas.map(v => v.nombre), ["Lavanda de fiesta"]); // En bloque no se revive lo rechazado.
+  assert.ok(vestido.variantes.every(v => v.estado === "rechazada" || (v.estado === "lista" && !v.desactualizada)));
   assert.equal((await tienda()).length, 8);
   ok(await api("POST", ruta("/variantes/aprobar")));
   assert.equal((await tienda()).length, 9);
@@ -249,6 +251,7 @@ test("si el procesador cae, la tienda sigue y el trabajo se completa al volver",
   assert.equal((await tienda()).length, 9);
   assert.equal(ok(await api("GET", "/capacidades")).disponible, false);
   assert.equal((await api("POST", ruta("/fotos"), { binario: foto(5) })).estado, 424);
+  assert.equal((await api("POST", ruta(`/fotos/${vestido.fotos[0].id}/segmentar`), { json: { modo: "automatica" } })).estado, 424);
   const tela = capa("Tela principal").id;
   ok(await api("POST", ruta("/variantes"), { json: { variantes: [{ capas: { [tela]: color("azul_rey") } }] } }), 202);
   await e.esperar(async () => (await e.pool.query("SELECT 1 FROM trabajos_imagen WHERE intentos > 0 AND estado = 'pendiente'")).rowCount);
@@ -272,6 +275,8 @@ test("una foto sin máscara deja un error claro y se puede corregir", async () =
   await enReposo();
   const lista = vestido.variantes.find(v => v.id === azul.id);
   assert.equal(lista.imagenes.length, 2);
+  assert.match(vestido.avisos.join(), /foto 2.*«Cinturón»/); // Avisa sin impedir la publicación.
+  assert.ok(!vestido.avisos.join().includes("Tela principal"));
   vestido = ok(await api("POST", ruta(`/fotos/${vestido.fotos[1].id}/principal`)));
   assert.notEqual(vestido.variantes.find(v => v.id === azul.id).imagen, lista.imagen);
   vestido = ok(await api("DELETE", ruta(`/fotos/${vestido.fotos[0].id}`)));

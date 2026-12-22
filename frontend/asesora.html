@@ -24,14 +24,14 @@
   </header>
   <main class="role-page">
     <header class="role-heading">
-      <div><p class="eyebrow">Área de equipo · Vista de maqueta</p><h1>Pedidos y ventas</h1><p class="fine-print">Los pedidos mostrados son ilustrativos; los datos reales requieren conexión al backend.</p></div>
+      <div><p class="eyebrow">Área de equipo</p><h1>Pedidos y ventas</h1></div>
       <button class="button button-primary" type="button" data-demo-action="Inventario abierto para consulta">Consultar inventario</button>
     </header>
     <section class="role-metrics" aria-label="Resumen de pedidos">
-      <article><span>Pendientes</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
-      <article><span>Aprobados</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
-      <article><span>Rechazados / Cancelados</span><strong>—</strong><small>Sin conexión a pedidos</small></article>
-      <article><span>Incidencia de stock</span><strong>—</strong><small>Sin conexión a inventario</small></article>
+      <article><span>Pendientes</span><strong>—</strong><small>Pedidos</small></article>
+      <article><span>Aprobados</span><strong>—</strong><small>Pedidos</small></article>
+      <article><span>Rechazados / Cancelados</span><strong>—</strong><small>Pedidos</small></article>
+      <article><span>Incidencia de stock</span><strong>—</strong><small>Pedidos</small></article>
     </section>
     <nav class="role-tabs" aria-label="Estados de pedidos">
       <button class="role-tab is-active" type="button" data-role-filter="todos">Todos</button>
@@ -41,27 +41,7 @@
       <button class="role-tab" type="button" data-role-filter="incidencia">Incidencia de stock</button>
     </nav>
     <section class="role-grid">
-      <article class="order-card" data-status="pendiente">
-        <div class="order-card-head"><div><span class="status-badge status-pending">Pendiente de pago</span><h2>Pedido #BL-001</h2></div><strong>$30,00</strong></div>
-        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
-        <ul><li>Vestido 001 · Negro · 2 unidades</li><li>Vestido 002 · Beige · 1 unidad</li></ul>
-        <dl><div><dt>Entrega</dt><dd>MRW nacional</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 1234</dd></div></dl>
-        <div class="card-actions"><button class="button button-primary" type="button" data-demo-action="No se descontó stock. La confirmación requiere conexión al backend y verificación de disponibilidad.">Confirmar pago y descontar stock</button><button class="button button-outline" type="button" data-demo-action="El chat se habilitará al conectar los datos del cliente.">WhatsApp</button></div>
-      </article>
-      <article class="order-card" data-status="confirmado">
-        <div class="order-card-head"><div><span class="status-badge status-confirmed">Pagado / Confirmado</span><h2>Pedido #BL-002</h2></div><strong>$45,00</strong></div>
-        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
-        <ul><li>Vestido 006 · Vinotinto · 3 unidades</li></ul>
-        <dl><div><dt>Entrega</dt><dd>Delivery</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 5678</dd></div></dl>
-        <div class="card-actions"><button class="button button-outline" type="button" data-demo-action="Chat de WhatsApp preparado">WhatsApp</button></div>
-      </article>
-      <article class="order-card" data-status="incidencia">
-        <div class="order-card-head"><div><span class="status-badge status-warning">Incidencia de stock</span><h2>Pedido #BL-003</h2></div><strong>$15,00</strong></div>
-        <p>Cliente · contacto disponible al conectar el sistema de pedidos</p>
-        <ul><li>Vestido 008 · Blanco · 2 unidades</li></ul>
-        <dl><div><dt>Entrega</dt><dd>Retiro en tienda física</dd></div><div><dt>Pago</dt><dd>Pago Móvil · ref. 9012</dd></div></dl>
-        <div class="card-actions"><button class="button button-primary" type="button" data-demo-action="Acción demo: reponer inventario">Reponer stock</button></div>
-      </article>
+      <p class="empty-state">Inicia sesión como asesora para ver los pedidos.</p>
     </section>
   </main>
 </body>

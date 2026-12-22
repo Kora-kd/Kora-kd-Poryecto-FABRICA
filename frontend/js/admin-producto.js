@@ -105,7 +105,8 @@
   // ---------- Navegación ----------
 
   function pintar() {
-    const [texto, clase] = ESTADO_PRODUCTO[producto?.estado || "borrador"];
+    const oculto = producto?.estado === "publicada" && !producto.variantes.some(v => v.activa && v.estado === "aprobada");
+    const [texto, clase] = oculto ? ["Publicado, sin variantes a la venta", "status-warning"] : ESTADO_PRODUCTO[producto?.estado || "borrador"];
     $("titulo").textContent = producto?.nombre || "Nuevo producto";
     $("estado").textContent = texto;
     $("estado").className = `status-badge ${clase}`;
@@ -376,7 +377,7 @@
     $("tamano").value = editor.tamano;
     $("tamano-valor").textContent = `${editor.tamano} px`;
     $("propuesta").hidden = !editor.propuesta;
-    $("cierre-poligono").hidden = !editor.poligono.length;
+    $("cerrar-poligono").disabled = editor.poligono.length < 3;
     $("detectar-seleccion").disabled = !(editor.caja || editor.puntos.some(p => p.incluir));
     if (producto && $("guardar-mascaras").disabled === Boolean(editor.sucias.length)) pintarCapas();
   }
@@ -495,7 +496,7 @@
     varianteActiva = actual.id;
     const hechas = variantes.filter(v => !enCola(v)).length;
     const porAprobar = variantes.filter(v => v.estado === "lista" && !v.desactualizada).length;
-    const porRehacer = variantes.filter(v => v.desactualizada || v.estado === "error").length;
+    const porRehacer = variantes.filter(v => (v.desactualizada && v.estado !== "rechazada") || v.estado === "error").length;
     const foto = producto.fotos.find(f => f.id === fotoActiva) || producto.fotos[0];
     const imagen = actual.imagenes.find(i => i.foto === foto?.id)?.imagen || actual.imagen;
 
@@ -530,6 +531,7 @@
                 ${escaparHtml(v.nombre)}</button>
               <div>${insignia(ESTADO_VARIANTE[v.estado])}${v.desactualizada && !enCola(v) ? "<p>Cambiaron las máscaras: regenérala.</p>" : ""}${v.error ? `<p>${escaparHtml(v.error)}</p>` : ""}</div>
             </div>`).join("")}</div>
+          ${producto.estado === "publicada" && porRehacer ? '<p class="ayuda">Al regenerar, cada variante sale de la tienda hasta que la apruebes de nuevo.</p>' : ""}
           <div class="acciones">
             <button class="button button-outline" type="button" data-accion="todas" data-hacer="aprobar" ${porAprobar ? "" : "disabled"}>Aprobar todas (${porAprobar})</button>
             <button class="button button-outline" type="button" data-accion="todas" data-hacer="regenerar" ${porRehacer ? "" : "disabled"}>Regenerar las pendientes (${porRehacer})</button>
@@ -583,7 +585,7 @@
   // ---------- 5. Publicación ----------
 
   function pintarPublicacion() {
-    const { variantes, tallas, pendientes, estado } = producto;
+    const { variantes, tallas, pendientes, avisos, estado } = producto;
     const publicada = estado === "publicada";
     pintarEn($("publicacion"), `
       ${variantes.length ? `<div class="tabla"><table>
@@ -596,9 +598,10 @@
           <td><input type="radio" name="predeterminada" id="pred-${v.id}" data-predeterminada="${v.id}" ${v.predeterminada ? "checked" : ""} aria-label="Mostrar primero ${escaparHtml(v.nombre)}"></td>
         </tr>`).join("")}</tbody></table></div>` : ""}
       <div class="lista-pendientes ${pendientes.length ? "" : "completa"}">
-        ${pendientes.length ? `<strong>Antes de publicar</strong><ul>${pendientes.map(p => `<li>${escaparHtml(p)}</li>`).join("")}</ul>`
+        ${pendientes.length ? `<strong>${publicada ? "Por resolver en la tienda" : "Antes de publicar"}</strong><ul>${pendientes.map(p => `<li>${escaparHtml(p)}</li>`).join("")}</ul>`
           : `<strong>${publicada ? "El producto está en la tienda." : "Todo listo para publicar."}</strong>`}
       </div>
+      ${avisos.length ? `<div class="lista-pendientes"><strong>Conviene revisar</strong><ul>${avisos.map(a => `<li>${escaparHtml(a)}</li>`).join("")}</ul></div>` : ""}
       ${publicada ? `<label class="casilla"><input type="checkbox" id="destacar" ${producto.destacada ? "checked disabled" : ""}> Mostrar en la portada de la tienda</label>` : ""}
       <div class="acciones">
         ${publicada
@@ -671,7 +674,6 @@
     alejar: () => editor.zoom(1 / 1.3),
     ajustar: () => editor.ajustar(),
     "cerrar-poligono": () => editor.cerrarPoligono(),
-    "descartar-poligono": () => editor.limpiarSeleccion(),
     "propuesta-sumar": () => editor.resolverPropuesta("sumar"),
     "propuesta-restar": () => editor.resolverPropuesta("restar"),
     "propuesta-reemplazar": () => editor.resolverPropuesta("reemplazar"),
