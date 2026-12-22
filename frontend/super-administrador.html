@@ -13,6 +13,7 @@
   <script src="api/apiClient.js"></script>
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/sugerencias-color.js" defer></script>
 </head>
 <body data-role-page="superadministrador">
   <header class="site-header">
@@ -29,6 +30,10 @@
         <div class="responsive-table"><div class="table-row table-head"><strong>Usuario</strong><strong>Rol</strong><strong>Acción</strong></div><p class="empty-state">Los usuarios registrados aparecerán aquí.</p></div>
       </div>
       <aside class="config-card"><p class="eyebrow">Configuración técnica</p><h2>Tasa BCV</h2><p>Última consulta: <strong>Pendiente de conexión</strong></p><p>Respaldo: <strong>Pendiente de base de datos</strong></p><small>[PENDIENTE-04] Endpoint público por confirmar.</small><hr><h3>Datos de Binance</h3><p>[PENDIENTE-01] Sin datos disponibles.</p></aside>
+    </section>
+    <section class="suggestion-inbox" data-suggestion-inbox>
+      <header class="suggestion-inbox-heading"><div><p class="eyebrow">Bandeja completa</p><h2>Sugerencias de color</h2></div><span class="suggestion-pending-count" data-suggestion-pending-count>0 pendientes</span></header>
+      <div class="suggestion-inbox-list" data-suggestion-inbox-list aria-live="polite"><p class="empty-state">Cargando sugerencias…</p></div>
     </section>
     <section class="audit-card"><div class="role-section-head"><div><p class="eyebrow">Auditoría</p><h2>Bitácora de actividad</h2></div><div class="audit-filters"><input type="search" placeholder="Buscar acción" aria-label="Buscar acción"><input type="date" aria-label="Filtrar por fecha"></div></div>
       <div class="responsive-table"><div class="table-row table-head audit-row"><strong>Fecha / hora</strong><strong>Usuario</strong><strong>Rol</strong><strong>Acción</strong></div><p class="empty-state">No hay eventos de auditoría disponibles.</p></div>

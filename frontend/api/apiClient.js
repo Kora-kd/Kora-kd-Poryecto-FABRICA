@@ -42,6 +42,7 @@
       if (!response.ok) {
         const error = new Error(payload?.error || `Error HTTP ${response.status}.`);
         error.status = response.status;
+        error.disponibleEn = payload?.disponible_en;
         throw error;
       }
       return payload;
@@ -49,6 +50,21 @@
 
     getPrendas() {
       return this.request("/prendas");
+    }
+
+    getColorSuggestions() {
+      return this.request("/sugerencias-color");
+    }
+
+    createColorSuggestion(suggestion) {
+      return this.request("/sugerencias-color", { method: "POST", body: suggestion });
+    }
+
+    respondColorSuggestion(id, response) {
+      return this.request(`/sugerencias-color/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: response,
+      });
     }
 
     register(user) {

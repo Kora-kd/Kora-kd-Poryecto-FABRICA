@@ -48,22 +48,11 @@
     }).join("");
   }
 
-  function renderRequests(container, requests) {
-    if (!requests.length) return;
-    container.innerHTML = requests.map(request => `<article class="demo-sim-card">
-      <strong>${escapeHtml(request.id)} · RN-08</strong>
-      <p>${escapeHtml(request.product)} · ${escapeHtml(request.color)}</p>
-      <span class="demo-sim-request-status">${escapeHtml(request.status)} · [SIMULACIÓN]</span>
-    </article>`).join("");
-  }
-
   async function loadDashboard() {
     const orders = document.querySelector("[data-client-orders]");
-    const requests = document.querySelector("[data-client-requests]");
     const simulated = window.bodyloveuDemo?.getCustomerData();
     if (simulated) {
       renderOrders(orders, simulated.orders, true);
-      renderRequests(requests, simulated.requests);
       return;
     }
 

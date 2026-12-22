@@ -13,6 +13,7 @@
   <script src="api/apiClient.js"></script>
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/sugerencias-color.js" defer></script>
 </head>
 <body data-role-page="administradora">
   <header class="site-header">
@@ -46,6 +47,10 @@
         <p class="fine-print">Stock inicial por variante: [PENDIENTE-03] por definir.</p>
         <button class="button button-primary" type="button" data-demo-action="Configuración guardada solo como maqueta">Guardar parámetros</button>
       </aside>
+    </section>
+    <section class="suggestion-inbox" data-suggestion-inbox>
+      <header class="suggestion-inbox-heading"><div><p class="eyebrow">Bandeja de entrada</p><h2>Sugerencias de color</h2></div><span class="suggestion-pending-count" data-suggestion-pending-count>0 pendientes</span></header>
+      <div class="suggestion-inbox-list" data-suggestion-inbox-list aria-live="polite"><p class="empty-state">Cargando sugerencias…</p></div>
     </section>
     <section class="request-board advisor-board">
       <div><p class="eyebrow">Equipo de ventas</p><h2>Asesoras registradas</h2></div>

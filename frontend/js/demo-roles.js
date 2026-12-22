@@ -12,6 +12,7 @@
   const DISABLED_KEY = "bodyloveu_demo_disabled";
   const REAL_SESSION_KEY = "bodyloveu_sesion";
   const CART_KEY = "bodyloveu_carrito";
+  const COLOR_SUGGESTIONS_KEY = "bodyloveu_sugerencias_color";
   const STORE_WHATSAPP = "584145550192";
   const ROLES = [
     { id: "cliente", label: "Cliente", page: "cliente.html" },
@@ -71,9 +72,6 @@
       users: ROLES.map(role => simulatedProfile(role.id)),
       products: makeProducts(),
       minimumWholesale: 6,
-      requests: [
-        { id: "RN08-SIM-001", clientId: "demo-cliente", client: "Cliente de prueba", color: "Azul lavanda", product: "Vestido 004", status: "Pendiente de revisión" }
-      ],
       orders: [
         { id: "BL-SIM-001", owner: "demo-cliente", client: "Cliente de prueba", status: "pendiente", method: "Pago Móvil", reference: "1234", delivery: "MRW nacional", advisor: "", items: [{ productId: "vestido_001", name: "Vestido 001", color: "Negro", quantity: 2, price: 15 }] },
         { id: "BL-SIM-002", owner: "demo-cliente", client: "Cliente de prueba", status: "confirmado", method: "Binance", reference: "5678", delivery: "Delivery", advisor: "demo-asesora", items: [{ productId: "vestido_006", name: "Vestido 006", color: "Vinotinto", quantity: 3, price: 15 }] },
@@ -101,6 +99,25 @@
 
   function writeState(state) {
     sessionStorage.setItem(STATE_KEY, JSON.stringify(state));
+  }
+
+  function readColorSuggestions() {
+    const raw = localStorage.getItem(COLOR_SUGGESTIONS_KEY);
+    if (!raw) return [];
+    const suggestions = JSON.parse(raw);
+    if (!Array.isArray(suggestions)) throw new TypeError("El historial simulado de sugerencias no es válido.");
+    return suggestions;
+  }
+
+  function writeColorSuggestions(suggestions) {
+    localStorage.setItem(COLOR_SUGGESTIONS_KEY, JSON.stringify(suggestions));
+  }
+
+  function existingSuggestionDate(suggestions, userId, productId) {
+    const latest = suggestions
+      .filter(item => item.usuario_id === userId && item.prenda_id === productId)
+      .sort((left, right) => Date.parse(right.creado_en) - Date.parse(left.creado_en))[0];
+    return latest ? latest.creado_en : null;
   }
 
   function currentPage() {
@@ -312,15 +329,13 @@
     document.querySelector(".demo-sim-history")?.remove();
     const state = readState();
     const orders = state.orders.filter(order => order.owner === profile.id);
-    const requests = state.requests.filter(request => request.clientId === profile.id || request.client === profile.nombre);
     const history = document.createElement("section");
     history.className = "demo-sim-history";
     history.id = "demo-sim-client-history";
     history.innerHTML = `
-      <header class="demo-sim-section-head"><div><span class="demo-sim-tag">[SIMULACIÓN]</span><h2>Mis pedidos y solicitudes</h2></div><p class="demo-sim-muted">Actividad ficticia guardada solo en esta pestaña.</p></header>
+      <header class="demo-sim-section-head"><div><span class="demo-sim-tag">[SIMULACIÓN]</span><h2>Mis pedidos</h2></div><p class="demo-sim-muted">Actividad ficticia guardada solo en esta pestaña.</p></header>
       <section><h3>Historial de pedidos</h3><div class="demo-sim-grid">${orders.map(customerOrderCard).join("") || '<p class="demo-sim-card">Todavía no hay pedidos simulados.</p>'}</div></section>
-      <section><h3>Notas del pedido</h3><div class="demo-sim-grid">${orders.slice(0, 2).map(documentCard).join("")}</div></section>
-      <section><h3>Solicitudes de color · RN-08</h3><div class="demo-sim-grid">${requests.map(requestCard).join("") || '<p class="demo-sim-card">Todavía no hay solicitudes simuladas.</p>'}</div></section>`;
+      <section><h3>Notas del pedido</h3><div class="demo-sim-grid">${orders.slice(0, 2).map(documentCard).join("")}</div></section>`;
     main.appendChild(history);
     connectTilt(history);
   }
@@ -332,10 +347,6 @@
   function documentCard(order) {
     return `<article class="demo-sim-document" data-demo-sim-tilt><strong>${escapeHtml(order.id)} · Nota de entrega</strong><span>${escapeHtml(order.client)} · ${escapeHtml(order.delivery)}</span><small>[SIMULACIÓN] No es un comprobante real ni fiscal.</small><button class="demo-sim-button" type="button" data-demo-sim-document="${escapeHtml(order.id)}" data-kind="entrega">Vista previa</button></article>
       <article class="demo-sim-document" data-demo-sim-tilt><strong>${escapeHtml(order.id)} · Nota de factura (no fiscal)</strong><span>${TITLES[order.status]} · $${formatMoney(orderTotal(order))}</span><small>[SIMULACIÓN] No es una factura fiscal.</small><button class="demo-sim-button" type="button" data-demo-sim-document="${escapeHtml(order.id)}" data-kind="factura">Vista previa</button></article>`;
-  }
-
-  function requestCard(request) {
-    return `<article class="demo-sim-card"><strong>${escapeHtml(request.id)} · RN-08</strong><p>${escapeHtml(request.product)} · ${escapeHtml(request.color)}</p><span class="demo-sim-request-status">${escapeHtml(request.status)} · [SIMULACIÓN]</span><p>La posibilidad de fabricación sigue pendiente de definición.</p></article>`;
   }
 
   function connectTilt(root) {
@@ -370,10 +381,6 @@
     return readState().users.find(user => user.id === id)?.nombre || "Asesora de prueba";
   }
 
-  function renderAdvisorRequests(state) {
-    return state.requests.map(request => `<article class="demo-sim-card"><strong>${escapeHtml(request.id)} · RN-08</strong><p>${escapeHtml(request.client)} solicita ${escapeHtml(request.color)} para ${escapeHtml(request.product)}.</p><span class="demo-sim-request-status">${escapeHtml(request.status)} · [SIMULACIÓN]</span><p>Sin decisión de fabricación; [PENDIENTE-05] sigue por definir.</p><button class="demo-sim-button" type="button" data-demo-sim-review="${escapeHtml(request.id)}">Marcar revisada</button></article>`).join("");
-  }
-
   function renderAdvisorPage() {
     if (currentPage() !== "asesora.html") return;
     const main = document.querySelector("main");
@@ -381,11 +388,9 @@
     const oldMetrics = main.querySelector(".role-metrics");
     const oldTabs = main.querySelector(".role-tabs");
     const oldGrid = main.querySelector(".role-grid");
-    const requestBoard = main.querySelector(".request-board");
-    if (!oldMetrics || !oldGrid || !requestBoard) return;
+    if (!oldMetrics || !oldGrid) return;
     oldMetrics.outerHTML = advisorMetrics(state);
     oldGrid.innerHTML = state.orders.map(advisorOrder).join("");
-    requestBoard.innerHTML = `<div><p class="eyebrow">Solicitudes · [SIMULACIÓN]</p><h2>Colores especiales RN-08</h2></div><div class="demo-sim-grid">${renderAdvisorRequests(state)}</div>`;
     addBanner(main, "Los pedidos, referencias y movimientos mostrados son ficticios; no se consulta ni modifica inventario real.");
   }
 
@@ -504,6 +509,82 @@
   }
 
   window.bodyloveuDemo = {
+    getColorSuggestions() {
+      const profile = readSession();
+      if (!profile || !["cliente", "administradora", "superadministrador", "asesora", "almacenista"].includes(profile.rol)) {
+        throw new Error("No tienes permiso para consultar sugerencias.");
+      }
+      const suggestions = readColorSuggestions();
+      return JSON.parse(JSON.stringify(["cliente", "asesora", "almacenista"].includes(profile.rol)
+        ? suggestions.filter(item => item.usuario_id === profile.id)
+        : suggestions));
+    },
+    createColorSuggestion(data) {
+      const profile = readSession();
+      if (!profile || !["cliente", "administradora", "superadministrador", "asesora", "almacenista"].includes(profile.rol)) {
+        throw new Error("Inicia sesión con una cuenta autorizada para sugerir un color.");
+      }
+      const productId = String(data.prenda_id || "");
+      const color = String(data.color_sugerido || "").trim();
+      const note = String(data.nota || "").trim();
+      if (!/^vestido_[0-9]{3}$/.test(productId) || color.length < 2 || color.length > 80 || note.length > 1000) {
+        throw new Error("La prenda, el color o la nota no son válidos.");
+      }
+      const suggestions = readColorSuggestions();
+      const existente_en = existingSuggestionDate(suggestions, profile.id, productId);
+      if (existente_en) {
+        const error = new Error("Ya enviaste una sugerencia para este vestido.");
+        error.disponible_en = existente_en;
+        throw error;
+      }
+      const product = (typeof PRENDAS !== "undefined" ? PRENDAS : []).find(item => item.id === productId);
+      const suggestion = {
+        id: `demo-suggestion-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        usuario_id: profile.id,
+        prenda_id: productId,
+        prenda_codigo: productId,
+        prenda_nombre: product?.nombre || productId,
+        nombre_prenda: product?.nombre || productId,
+        usuario_nombre: profile.nombre,
+        color_sugerido: color,
+        nota: note || null,
+        estado: "PENDIENTE",
+        respuesta_staff: null,
+        respondido_por: null,
+        respondido_por_nombre: null,
+        creado_en: new Date().toISOString(),
+        respondido_en: null,
+      };
+      suggestions.unshift(suggestion);
+      writeColorSuggestions(suggestions);
+      audit("Envió sugerencia de color", `${suggestion.prenda_nombre}: ${color}.`);
+      return JSON.parse(JSON.stringify(suggestion));
+    },
+    respondColorSuggestion(id, data) {
+      const profile = readSession();
+      if (!profile || !["administradora", "superadministrador"].includes(profile.rol)) {
+        throw new Error("No tienes permiso para gestionar sugerencias.");
+      }
+      const estados = ["EN_REVISION", "APROBADA", "DESCARTADA"];
+      const estado = String(data.estado || "");
+      const respuesta = String(data.respuesta_staff || "").trim();
+      if (!estados.includes(estado) || respuesta.length > 1000) {
+        throw new Error("El estado o la respuesta no son válidos.");
+      }
+      const suggestions = readColorSuggestions();
+      const suggestion = suggestions.find(item => item.id === id);
+      if (!suggestion) throw new Error("La sugerencia ya no está disponible.");
+      Object.assign(suggestion, {
+        estado,
+        respuesta_staff: respuesta || suggestion.respuesta_staff,
+        respondido_por: profile.id,
+        respondido_por_nombre: profile.nombre,
+        respondido_en: new Date().toISOString(),
+      });
+      writeColorSuggestions(suggestions);
+      audit("Respondió sugerencia de color", `${suggestion.prenda_nombre}: ${estado}.`);
+      return JSON.parse(JSON.stringify(suggestion));
+    },
     getCustomerData() {
       const profile = readSession();
       if (profile?.rol !== "cliente") return null;
@@ -512,9 +593,6 @@
         orders: state.orders
           .filter(order => order.owner === profile.id)
           .map(order => JSON.parse(JSON.stringify(order))),
-        requests: state.requests
-          .filter(request => request.clientId === profile.id || request.client === profile.nombre)
-          .map(request => JSON.parse(JSON.stringify(request))),
       };
     },
     getCustomerOrder(id) {
@@ -606,31 +684,6 @@
     notify("Usa el selector temporal de rol; no se validan ni guardan credenciales.");
   }
 
-  function handleSpecialRequest(event) {
-    if (!event.target.matches("[data-special-request]")) return;
-    if (readSession() && readSession().rol !== "cliente") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return notify("Solo el rol Cliente puede registrar solicitudes simuladas.");
-    }
-    if (!readSession()) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const data = new FormData(event.target);
-    const color = String(data.get("color") || "").trim();
-    if (!color) return notify("Describe el color para registrar una solicitud simulada.");
-    const profile = readSession();
-    const state = readState();
-    const product = String(data.get("prenda") || "Sin prenda específica");
-    const request = { id: `RN08-SIM-${String(state.requests.length + 1).padStart(3, "0")}`, clientId: profile.id, client: profile.nombre, color, product, status: "Pendiente de revisión" };
-    state.requests.unshift(request);
-    writeState(state);
-    audit("Creó solicitud RN-08", `${request.id}: ${color} · ${product}.`);
-    event.target.reset();
-    renderCustomerHistory();
-    notify("Solicitud RN-08 guardada en la simulación; no se abrió WhatsApp.");
-  }
-
   function checkout(event) {
     if (!event.target.closest("[data-checkout-whatsapp]")) return;
     if (readSession() && readSession().rol !== "cliente") {
@@ -692,18 +745,6 @@
     renderAdvisorPage();
     renderCustomerHistory();
     notify("Pago confirmado en la simulación. El movimiento no modifica inventario real.");
-  }
-
-  function reviewRequest(id) {
-    const state = readState();
-    const request = state.requests.find(item => item.id === id);
-    if (!request) return;
-    request.status = "Revisada (simulación)";
-    writeState(state);
-    audit("Revisó solicitud RN-08", `${id}; no se decidió si el color es fabricable.`);
-    renderAdvisorPage();
-    renderCustomerHistory();
-    notify("Solicitud marcada como revisada; no se definió su fabricación.");
   }
 
   function openDocument(id, kind) {
@@ -822,8 +863,6 @@
     if (exit) return closeSimulation();
     const confirm = target.closest("[data-demo-sim-confirm]");
     if (confirm) return confirmOrder(confirm.dataset.demoSimConfirm);
-    const review = target.closest("[data-demo-sim-review]");
-    if (review) return reviewRequest(review.dataset.demoSimReview);
     const documentButton = target.closest("[data-demo-sim-document]");
     if (documentButton) return openDocument(documentButton.dataset.demoSimDocument, documentButton.dataset.kind);
     const edit = target.closest("[data-demo-sim-edit]");
@@ -877,8 +916,6 @@
     handleProfileSubmit(event);
     if (event.defaultPrevented) return;
     handleLoginSubmit(event);
-    if (event.defaultPrevented) return;
-    handleSpecialRequest(event);
     if (event.defaultPrevented) return;
     saveProduct(event);
     if (event.defaultPrevented) return;

@@ -9,6 +9,7 @@ const auditRoutes = require("./routes/bitacora");
 const notesRoutes = require("./routes/notas");
 const orderRoutes = require("./routes/pedidos");
 const garmentRoutes = require("./routes/prendas");
+const colorSuggestionRoutes = require("./routes/sugerenciasColor");
 const locationRoutes = require("./routes/ubicacion");
 const bitacora = require("./middlewares/bitacora");
 const { getBcvRate } = require("./services/bcvService");
@@ -65,6 +66,7 @@ app.get("/api/tasa/bcv", async (req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/bitacora", auditRoutes);
 app.use("/api/prendas", garmentRoutes);
+app.use("/api/sugerencias-color", colorSuggestionRoutes);
 app.use("/api/pedidos", orderRoutes);
 app.use("/api/notas", notesRoutes);
 app.use("/api/ubicacion", locationRoutes);

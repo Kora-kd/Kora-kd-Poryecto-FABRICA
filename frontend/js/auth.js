@@ -23,6 +23,14 @@ function actualizarCabecera(sesion) {
   const contenedor = document.querySelector("[data-auth-header]");
   if (!contenedor) return;
 
+  if (document.querySelector(".primary-navigation")) {
+    contenedor.innerHTML = sesion
+      ? crearMenuPerfil(sesion, true)
+      : '<a class="header-login" href="login.html">Iniciar sesión</a>';
+    if (sesion) configurarPerfil(contenedor, sesion);
+    return;
+  }
+
   const enCatalogo = Boolean(document.querySelector("#catalogo"));
   const enCarrito = Boolean(document.querySelector("[data-cart-page]"));
   const puedeComprar = !sesion || sesion.rol === "cliente";
@@ -54,10 +62,16 @@ function actualizarCabecera(sesion) {
   if (sesion) configurarPerfil(contenedor, sesion);
 }
 
-function crearMenuPerfil(sesion) {
+function crearMenuPerfil(sesion, compacto = false) {
+  const resumen = compacto
+    ? `<summary class="profile-pill">
+        <span class="profile-avatar" data-profile-initial aria-hidden="true"></span>
+        <span class="profile-label" data-profile-label></span>
+      </summary>`
+    : "<summary>Mi perfil</summary>";
   return `
     <details class="profile-menu">
-      <summary>Mi perfil</summary>
+      ${resumen}
       <section class="profile-panel">
         <p><strong data-profile-name></strong></p>
         <p><span data-profile-email></span></p>
@@ -84,6 +98,17 @@ function configurarPerfil(contenedor, sesion) {
     administradora: "Administradora",
     superadministrador: "Super administrador"
   };
+  const etiquetasPerfil = {
+    cliente: "Cliente",
+    asesora: "Asesora",
+    administradora: "Admin",
+    superadministrador: "Super admin"
+  };
+  const inicial = sesion.nombre.trim().charAt(0).toUpperCase() || "U";
+  const avatar = contenedor.querySelector("[data-profile-initial]");
+  const etiqueta = contenedor.querySelector("[data-profile-label]");
+  if (avatar) avatar.textContent = inicial;
+  if (etiqueta) etiqueta.textContent = etiquetasPerfil[sesion.rol] || "Mi perfil";
   contenedor.querySelector("[data-profile-name]").textContent = sesion.nombre;
   contenedor.querySelector("[data-profile-email]").textContent = sesion.correo;
   contenedor.querySelector("[data-profile-phone]").textContent = sesion.telefono || "Sin teléfono registrado";

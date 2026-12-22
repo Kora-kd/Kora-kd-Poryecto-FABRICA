@@ -13,6 +13,17 @@ const COLORES = [
   { id: "beige", nombre: "Beige", hex: "#B5826A" }
 ];
 
+const TONOS_PASTEL_HERO = {
+  negro: "#F1EEF2",
+  vinotinto: "#F2E9ED",
+  rojo: "#FCE8EA",
+  blanco: "#F7F1F5",
+  verde_militar: "#EBF0E9",
+  azul_rey: "#E6EEFC",
+  marron: "#F3ECE7",
+  beige: "#F5EFE9"
+};
+
 const COLOR_INICIAL_POR_PRENDA = {
   vestido_001: "beige",
   vestido_002: "negro",
@@ -222,6 +233,85 @@ function cambiarImagenConTransicion(imagen, ruta) {
   }, 100);
 }
 
+function configurarHeroDestacado() {
+  const hero = document.querySelector("[data-featured-product]");
+  if (!hero) return;
+
+  const prenda = catalogoActual.find(item => item.id === "vestido_003");
+  if (!prenda || !prenda.imagenes || !prenda.imagenes.rojo) {
+    throw new Error("No se encontró la imagen roja de Vestido 003 para el Hero.");
+  }
+
+  const colores = COLORES.filter(color => prenda.imagenes[color.id]);
+  const existencias = prenda.existencias && typeof prenda.existencias === "object"
+    ? prenda.existencias
+    : {};
+  const swatches = hero.querySelector("[data-hero-swatches]");
+  const imagen = hero.querySelector("[data-hero-image]");
+
+  swatches.innerHTML = colores.map(color => {
+    const stockConocido = Object.prototype.hasOwnProperty.call(existencias, color.id)
+      && existencias[color.id] !== null
+      && existencias[color.id] !== ""
+      && Number.isFinite(Number(existencias[color.id]));
+    const sinStock = stockConocido && Number(existencias[color.id]) <= 0;
+    return `
+      <button
+        class="hero-swatch"
+        type="button"
+        style="background-color:${color.hex}"
+        aria-label="${color.nombre}${sinStock ? " (sin stock)" : ""}"
+        aria-pressed="${color.id === "rojo"}"
+        title="${color.nombre}${sinStock ? " · Sin stock" : ""}"
+        data-hero-color="${color.id}"
+        ${sinStock ? "disabled" : ""}></button>
+    `;
+  }).join("");
+
+  function seleccionarColor(colorId) {
+    const color = colores.find(item => item.id === colorId);
+    if (!color) throw new Error(`No se encontró el color ${colorId} para Vestido 003.`);
+    const tonoPastel = TONOS_PASTEL_HERO[color.id];
+    if (!tonoPastel) throw new Error(`No se encontró el tono pastel para ${color.nombre}.`);
+    imagen.src = prenda.imagenes[color.id];
+    imagen.alt = `${prenda.nombre} en color ${color.nombre}`;
+    hero.style.setProperty("--hero-tone", tonoPastel);
+    swatches.querySelectorAll("[data-hero-color]").forEach(boton => {
+      boton.setAttribute("aria-pressed", String(boton.dataset.heroColor === color.id));
+    });
+  }
+
+  hero.addEventListener("click", evento => {
+    const swatch = evento.target.closest("[data-hero-color]");
+    if (swatch && !swatch.disabled) {
+      seleccionarColor(swatch.dataset.heroColor);
+      return;
+    }
+
+    const flecha = evento.target.closest("[data-hero-step]");
+    if (!flecha) return;
+    const disponibles = colores.filter(color => {
+      if (!Object.prototype.hasOwnProperty.call(existencias, color.id)) return true;
+      const stock = existencias[color.id];
+      return stock === null || stock === "" || !Number.isFinite(Number(stock)) || Number(stock) > 0;
+    });
+    const colorActual = colores.find(color => prenda.imagenes[color.id] === imagen.getAttribute("src"))
+      || colores.find(color => color.id === "rojo");
+    const indiceActual = colores.findIndex(color => color.id === colorActual.id);
+    const paso = Number(flecha.dataset.heroStep);
+    for (let desplazamiento = 1; desplazamiento <= colores.length; desplazamiento += 1) {
+      const siguiente = (indiceActual + paso * desplazamiento + colores.length) % colores.length;
+      const candidato = colores[siguiente];
+      if (!disponibles.length || disponibles.some(color => color.id === candidato.id)) {
+        seleccionarColor(candidato.id);
+        break;
+      }
+    }
+  });
+
+  seleccionarColor("rojo");
+}
+
 function manejarCambioColor(evento) {
   const botonColor = evento.target.closest("[data-product-color]");
   if (!botonColor) return;
@@ -251,6 +341,11 @@ function leerCarrito() {
 function guardarCarrito(carrito) {
   localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
   actualizarContadorCarrito();
+}
+
+function clearCart() {
+  guardarCarrito([]);
+  if (typeof renderizarCarrito === "function") renderizarCarrito();
 }
 
 function actualizarContadorCarrito() {
@@ -401,7 +496,6 @@ function configurarCarrito() {
 
 function configurarCheckout() {
   document.querySelector("[data-checkout-whatsapp]")?.addEventListener("click", crearPedidoWhatsApp);
-  document.querySelector("[data-special-request]")?.addEventListener("submit", enviarSolicitudColor);
 }
 
 function configurarFiltrosRol() {
@@ -486,8 +580,7 @@ async function crearPedidoWhatsApp() {
         metodo_pago: pago.toLowerCase().includes("binance") ? "binance" : "pago_movil",
         referencia_ultimos4: referencia.value,
       });
-      guardarCarrito([]);
-      renderizarCarrito();
+      clearCart();
       mostrarAviso(`Pedido ${resultado.pedido.numero} registrado. Estado: pendiente de pago.`);
     } catch (error) {
       console.error("No se pudo registrar el pedido:", error);
@@ -499,18 +592,6 @@ async function crearPedidoWhatsApp() {
   const items = carrito.map(item => `${item.cantidad}x ${item.nombre} (${item.colorNombre})`).join(", ");
   const mensaje = `Hola, quiero confirmar un pedido en Bodyloveu. Prendas: ${items || "sin prendas"}. Entrega: ${entrega}. Pago: ${pago}. Referencia: ${referencia.value}.`;
   abrirWhatsApp(mensaje);
-}
-
-function enviarSolicitudColor(evento) {
-  evento.preventDefault();
-  const datos = new FormData(evento.currentTarget);
-  const color = String(datos.get("color") || "").trim();
-  if (!color) {
-    mostrarAviso("Describe el color que deseas solicitar.");
-    return;
-  }
-  const prenda = datos.get("prenda") || "Sin prenda específica";
-  abrirWhatsApp(`Hola, quiero solicitar el color personalizado "${color}" para ${prenda}.`);
 }
 
 function abrirWhatsApp(mensaje) {
@@ -534,6 +615,7 @@ function configurarWhatsApp() {
 
 async function iniciarTienda() {
   await cargarCatalogo();
+  configurarHeroDestacado();
   await cargarPedidosPanel();
   configurarWhatsApp();
   configurarCarrito();
