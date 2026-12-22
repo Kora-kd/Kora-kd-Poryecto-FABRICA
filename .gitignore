@@ -5,3 +5,9 @@ node_modules/
 .env
 .DS_Store
 Thumbs.db
+
+# Procesador de imágenes y medios generados
+.venv/
+.pytest_cache/
+/storage/
+/procesador/modelos/

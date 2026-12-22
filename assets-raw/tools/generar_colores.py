@@ -10,6 +10,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ / "procesador"))
+from motor.capas import Capa, componer  # noqa: E402
+
 FRONTEND = RAIZ / "frontend"
 ASSETS_RAW = RAIZ / "assets-raw"
 COLORES = [
@@ -374,56 +377,15 @@ def crear_mascaras(solo_numero=None):
         print("Máscara creada:", salida.relative_to(RAIZ))
 
 
-def rgb_desde_hex(color_hex):
-    """Convierte un color #RRGGBB a valores RGB."""
-    return np.array(
-        [int(color_hex[posicion:posicion + 2], 16) for posicion in (1, 3, 5)],
-        dtype=np.float32,
-    )
-
-
 def recolorear(foto, mascara, color_hex):
-    """Aplica color a la tela usando la luz original para conservar pliegues."""
-    rgba = np.asarray(foto.convert("RGBA"), dtype=np.uint8)
-    original = rgba[:, :, :3].astype(np.float32)
-    mask = np.asarray(mascara.convert("L"), dtype=np.float32) / 255.0
-    luminancia = (
-        0.2126 * original[:, :, 0]
-        + 0.7152 * original[:, :, 1]
-        + 0.0722 * original[:, :, 2]
-    )
-
-    zonas = mask > 0.35
-    if not np.any(zonas):
+    """Aplica color a la tela con el motor común de procesador/motor."""
+    mascara_tela = np.asarray(mascara.convert("L"), dtype=np.uint8)
+    if not mascara_tela.any():
         raise ValueError("La máscara de tela está vacía.")
-    inferior, superior = np.percentile(luminancia[zonas], [3, 97])
-    escala = max(float(superior - inferior), 1.0)
-    pliegue = np.clip((luminancia - inferior) / escala, 0.0, 1.0)
-    rgb_nuevo = rgb_desde_hex(color_hex)
-
-    if color_hex == "#000000":
-        # El negro recibe reflejos grises discretos para que se lean los pliegues.
-        tela = np.repeat((7.0 + 48.0 * np.power(pliegue, 1.15))[:, :, None], 3, axis=2)
-    elif color_hex == "#FFFFFF":
-        ganancia = 0.62 + 0.37 * pliegue
-        tela = rgb_nuevo[None, None, :] * ganancia[:, :, None]
-    elif color_hex in ("#650404", "#371515", "#03341C"):
-        ganancia = 0.55 + 0.78 * pliegue
-        tela = rgb_nuevo[None, None, :] * ganancia[:, :, None]
-    elif color_hex == "#B5826A":
-        ganancia = 0.72 + 0.52 * pliegue
-        tela = rgb_nuevo[None, None, :] * ganancia[:, :, None]
-    else:
-        ganancia = 0.58 + 0.68 * pliegue
-        tela = rgb_nuevo[None, None, :] * ganancia[:, :, None]
-
-    peso = mask[:, :, None]
-    resultado = rgba.copy()
-    resultado[:, :, :3] = np.clip(
-        original * (1.0 - peso) + tela * peso,
-        0,
-        255,
-    ).astype(np.uint8)
+    resultado = componer(
+        np.asarray(foto.convert("RGBA"), dtype=np.uint8),
+        [Capa(mascara_tela, color=color_hex)],
+    )
     return Image.fromarray(resultado, mode="RGBA")
 
 
