@@ -43,6 +43,7 @@ Auditoría hecha sobre el commit `6143471` de `main`. Todo lo que sigue se compr
 2. **Ningún pago podía confirmarse.** La consulta que cambia el estado del pedido fallaba en PostgreSQL por tipos inconsistentes (`42P08`), así que el inventario nunca se descontaba.
 3. **`09_modulo_sugerencias_color.sql` no se podía ejecutar.** Faltaba un `;` antes de `END IF`, y al ser una transacción se revertía completa: ni tabla de sugerencias ni rol `almacenista`.
 4. **El panel de administración mostraba datos simulados también a una administradora real**, porque `demo-roles.js` lo redibujaba sin comprobar si había simulación activa.
+5. **Nadie podía iniciar sesión con el sitio servido por Node.** `/api/apiClient.js` recibía el 404 de la API en vez del archivo, así que el navegador nunca cargaba el cliente.
 
 ## 2. Arquitectura
 

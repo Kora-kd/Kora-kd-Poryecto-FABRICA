@@ -29,7 +29,7 @@
       const itemMarkup = order.items.map(item => {
         const quantity = demo ? item.quantity : item.cantidad;
         const name = demo ? item.name : item.prenda;
-        return `<li>${escapeHtml(quantity)} × ${escapeHtml(name)} · ${escapeHtml(item.color)}</li>`;
+        return `<li>${escapeHtml(quantity)} × ${escapeHtml(name)} · ${escapeHtml(item.talla && item.talla !== "UNICA" ? `${item.color} · Talla ${item.talla}` : item.color)}</li>`;
       }).join("");
       const status = demo
         ? ({ pendiente: "Pendiente de pago", confirmado: "Pagado / Confirmado", cancelado: "Cancelado", incidencia: "Incidencia de stock" }[order.status] || order.status)

@@ -52,6 +52,11 @@ test("el panel exige rol de administración", async () => {
   }
 });
 
+test("el servidor entrega el cliente de API al navegador", async () => {
+  assert.equal((await e.pedir("GET", "/api/apiClient.js", { crudo: true })).estado, 200);
+  assert.equal((await e.pedir("GET", "/api/no-existe")).estado, 404);
+});
+
 test("crea un borrador que la tienda no muestra", async () => {
   colores = ok(await api("GET", "/colores"));
   vestido = ok(await api("POST", "/productos", { json: { nombre: "Vestido Niña Bonita", precio_detal: 32.5, precio_mayor: 25, categoria: "Dama", tallas: ["s", "M"] } }), 201);

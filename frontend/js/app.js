@@ -2,6 +2,7 @@ const WHATSAPP_ASESORA = "584145550192";
 const CLAVE_CARRITO = "bodyloveu_carrito";
 let catalogoActual = typeof PRENDAS === "undefined" ? [] : PRENDAS;
 
+// Solo para el catálogo de respaldo: con la API, los colores vienen de cada variante.
 const COLORES = [
   { id: "negro", nombre: "Negro", hex: "#000000" },
   { id: "vinotinto", nombre: "Vinotinto", hex: "#650404" },
@@ -24,17 +25,6 @@ const TONOS_PASTEL_HERO = {
   beige: "#F5EFE9"
 };
 
-const COLOR_INICIAL_POR_PRENDA = {
-  vestido_001: "beige",
-  vestido_002: "negro",
-  vestido_003: "negro",
-  vestido_004: "blanco",
-  vestido_005: "blanco",
-  vestido_006: "vinotinto",
-  vestido_007: "negro",
-  vestido_008: "beige"
-};
-
 const MENSAJES_WHATSAPP = {
   consultar: "Hola, quiero consultar sobre una prenda de Bodyloveu.",
   problema: "Hola, necesito reportar un problema con una prenda. ¿Me puede ayudar una asesora?",
@@ -48,8 +38,61 @@ function formatoDinero(cantidad) {
   });
 }
 
-function obtenerColor(id) {
-  return COLORES.find(color => color.id === id);
+const urlImagen = ruta => (window.resolverImagen ? window.resolverImagen(ruta) : ruta);
+const nombreTalla = talla => (talla === "UNICA" ? "Única" : talla);
+
+/** Variantes a la venta. El catálogo de respaldo no las trae y se deducen de sus imágenes. */
+function variantesDe(prenda) {
+  return prenda.variantes || COLORES.filter(color => prenda.imagenes[color.id]).map(color => ({
+    id: null,
+    nombre: color.nombre,
+    color: color.id,
+    hex: color.hex,
+    imagen: prenda.imagenes[color.id],
+    predeterminada: color.id === prenda.colorInicial,
+    tallas: null,
+  }));
+}
+
+function varianteInicial(prenda) {
+  const variantes = variantesDe(prenda);
+  return variantes.find(v => v.predeterminada) || variantes[0];
+}
+
+/** Existencias de una talla, o de todas si no se indica. null = sin dato (catálogo de respaldo). */
+function existenciasDe(variante, talla = null) {
+  if (!variante.tallas) return null;
+  return talla === null
+    ? Object.values(variante.tallas).reduce((total, stock) => total + Number(stock), 0)
+    : Number(variante.tallas[talla] || 0);
+}
+
+function disponibilidad(prenda, variante, talla = null) {
+  const stock = existenciasDe(variante, talla);
+  if (stock === null) return { comprable: true, texto: "" };
+  if (stock > 0) return { comprable: true, texto: stock <= 3 ? `Quedan ${stock}` : "Disponible" };
+  return prenda.permiteEncargo ? { comprable: true, texto: "Por encargo" } : { comprable: false, texto: "Agotado" };
+}
+
+/** Primera talla con existencias, o la primera de la lista. */
+function tallaInicial(prenda, variante) {
+  const tallas = prenda.tallas || [];
+  return tallas.find(t => existenciasDe(variante, t) > 0) || tallas[0] || null;
+}
+
+function opcionesTalla(prenda, variante, elegida) {
+  return (prenda.tallas || []).map(talla => {
+    const { comprable, texto } = disponibilidad(prenda, variante, talla);
+    return `<option value="${escaparHtml(talla)}" ${talla === elegida ? "selected" : ""} ${comprable ? "" : "disabled"}>${escaparHtml(nombreTalla(talla))}${comprable ? "" : ` · ${texto}`}</option>`;
+  }).join("");
+}
+
+/** Sin `data-add-cart` ningún otro módulo puede reactivar un botón agotado. */
+function ajustarBotonCompra(boton, prenda, comprable, texto = "Agotado") {
+  boton.disabled = !comprable;
+  boton.toggleAttribute("data-add-cart", comprable);
+  if (comprable) boton.dataset.addCart = prenda.id;
+  boton.textContent = comprable ? "Añadir al carrito" : texto;
 }
 
 function escaparHtml(valor) {
@@ -66,44 +109,82 @@ function renderCatalogo(prendas = catalogoActual) {
   const contenedor = document.getElementById("products-grid");
   if (!contenedor) return;
 
-  catalogoActual = prendas;
-  contenedor.innerHTML = prendas.map(prenda => {
-    const coloresDisponibles = COLORES.filter(color => prenda.imagenes[color.id]);
-    const colorPreferido = COLOR_INICIAL_POR_PRENDA[prenda.id];
-    const colorInicial = coloresDisponibles.find(color => color.id === colorPreferido) || coloresDisponibles[0];
-    if (!colorInicial) throw new Error(`La prenda ${prenda.id} no tiene imágenes disponibles.`);
-    const opcionesColor = coloresDisponibles.map(color => `
+  catalogoActual = prendas.filter(prenda => variantesDe(prenda).length);
+  contenedor.innerHTML = catalogoActual.map(prenda => {
+    const inicial = varianteInicial(prenda);
+    const enlace = `producto.html?codigo=${encodeURIComponent(prenda.id)}`;
+    const opcionesColor = variantesDe(prenda).map((variante, indice) => `
       <button
         class="swatch"
         type="button"
-        style="background-color:${color.hex}"
-        aria-label="${color.nombre}"
-        aria-pressed="${color.id === colorInicial.id}"
-        title="${color.nombre}"
-        data-product-color="${escaparHtml(prenda.id)}"
-        data-color="${color.id}"></button>
+        style="background-color:${escaparHtml(variante.hex)}"
+        aria-label="${escaparHtml(variante.nombre)}"
+        aria-pressed="${variante.color === inicial.color && variante.id === inicial.id}"
+        title="${escaparHtml(variante.nombre)}"
+        data-variante="${indice}"></button>
     `).join("");
-
     return `
-      <article class="product-card">
-        <div class="product-image-wrap">
-          <img class="product-image" src="${escaparHtml(prenda.imagenes[colorInicial.id])}" alt="${escaparHtml(prenda.nombre)} en color ${colorInicial.nombre}" data-product-image="${escaparHtml(prenda.id)}">
-        </div>
+      <article class="product-card" data-prenda="${escaparHtml(prenda.id)}">
+        <a class="product-image-wrap" href="${enlace}">
+          <img class="product-image" src="${escaparHtml(urlImagen(inicial.miniatura || inicial.imagen))}" alt="${escaparHtml(prenda.nombre)} en color ${escaparHtml(inicial.nombre)}" loading="lazy">
+        </a>
         <div class="product-meta">
-          <h3>${escaparHtml(prenda.nombre)}</h3>
+          <h3><a href="${enlace}">${escaparHtml(prenda.nombre)}</a></h3>
         </div>
         <p class="product-price">$${formatoDinero(Number(prenda.precioDetal))}</p>
-        <p class="color-caption">Elige tu color favorito: <span data-selected-color="${escaparHtml(prenda.id)}">${colorInicial.nombre}</span></p>
+        <p class="color-caption">Elige tu color favorito: <span data-nombre-color>${escaparHtml(inicial.nombre)}</span></p>
         <div class="swatches" aria-label="Colores disponibles">${opcionesColor}</div>
-        <button class="button button-primary" type="button" data-add-cart="${escaparHtml(prenda.id)}">
-          Añadir al carrito
-        </button>
+        ${(prenda.tallas || []).length > 1 ? '<label class="card-size">Talla <select data-talla></select></label>' : ""}
+        <p class="card-stock" data-stock-texto></p>
+        <button class="button button-primary" type="button" data-comprar>Añadir al carrito</button>
       </article>
     `;
   }).join("");
+  contenedor.querySelectorAll("[data-prenda]").forEach(tarjeta => mostrarVarianteEnTarjeta(tarjeta));
+}
 
-  contenedor.addEventListener("click", manejarCambioColor);
-  contenedor.addEventListener("click", manejarAgregarAlCarrito);
+/** Prenda, variante y talla elegidas en una tarjeta del catálogo. */
+function eleccionDeTarjeta(tarjeta) {
+  const prenda = catalogoActual.find(item => item.id === tarjeta.dataset.prenda);
+  const pulsada = tarjeta.querySelector('[data-variante][aria-pressed="true"]');
+  const variante = variantesDe(prenda)[Number(pulsada.dataset.variante)];
+  const talla = tarjeta.querySelector("[data-talla]")?.value || tallaInicial(prenda, variante);
+  return { prenda, variante, talla };
+}
+
+function mostrarVarianteEnTarjeta(tarjeta) {
+  const { prenda, variante, talla: previa } = eleccionDeTarjeta(tarjeta);
+  const selector = tarjeta.querySelector("[data-talla]");
+  const talla = previa && disponibilidad(prenda, variante, previa).comprable ? previa : tallaInicial(prenda, variante);
+  if (selector) selector.innerHTML = opcionesTalla(prenda, variante, talla);
+  const { comprable, texto } = disponibilidad(prenda, variante, talla);
+  tarjeta.querySelector("[data-stock-texto]").textContent = texto;
+  ajustarBotonCompra(tarjeta.querySelector("[data-comprar]"), prenda, comprable);
+}
+
+function configurarCatalogo() {
+  const contenedor = document.getElementById("products-grid");
+  if (!contenedor) return;
+  contenedor.addEventListener("click", evento => {
+    const tarjeta = evento.target.closest("[data-prenda]");
+    if (!tarjeta) return;
+    const muestra = evento.target.closest("[data-variante]");
+    if (muestra) {
+      tarjeta.querySelectorAll("[data-variante]").forEach(boton => boton.setAttribute("aria-pressed", String(boton === muestra)));
+      const { prenda, variante } = eleccionDeTarjeta(tarjeta);
+      const imagen = tarjeta.querySelector(".product-image");
+      cambiarImagenConTransicion(imagen, urlImagen(variante.miniatura || variante.imagen));
+      imagen.alt = `${prenda.nombre} en color ${variante.nombre}`;
+      tarjeta.querySelector("[data-nombre-color]").textContent = variante.nombre;
+      mostrarVarianteEnTarjeta(tarjeta);
+    } else if (evento.target.closest("[data-add-cart]")) {
+      const { prenda, variante, talla } = eleccionDeTarjeta(tarjeta);
+      agregarAlCarrito(prenda, variante, talla);
+    }
+  });
+  contenedor.addEventListener("change", evento => {
+    if (evento.target.matches("[data-talla]")) mostrarVarianteEnTarjeta(evento.target.closest("[data-prenda]"));
+  });
 }
 
 async function cargarCatalogo() {
@@ -119,11 +200,10 @@ async function cargarCatalogo() {
       !Array.isArray(prendas)
       || prendas.length === 0
       || prendas.some(prenda =>
-        !/^vestido_[0-9]{3}$/.test(prenda.id)
+        !/^[a-z0-9_]{3,30}$/i.test(prenda.id)
         || typeof prenda.nombre !== "string"
         || !Number.isFinite(Number(prenda.precioDetal))
-        || !prenda.imagenes
-        || typeof prenda.imagenes !== "object"
+        || !Array.isArray(prenda.variantes)
       )
     ) {
       throw new Error("La API no devolvió prendas disponibles.");
@@ -159,7 +239,7 @@ function renderPedidosPanel(pedidos) {
       const [estadoNombre, estadoFiltro, claseEstado] = etiquetaEstadoPedido(pedido.estado);
       conteos[estadoFiltro] += 1;
       const items = (Array.isArray(pedido.items) ? pedido.items : []).map(item =>
-        `<li>${escaparHtml(item.prenda)} · ${escaparHtml(item.color)} · ${Number(item.cantidad)} unidades</li>`
+        `<li>${escaparHtml(item.prenda)} · ${escaparHtml(describirVariante(item.color, item.talla))} · ${Number(item.cantidad)} unidades</li>`
       ).join("");
       const accion = pedido.estado === "pendiente_pago"
         ? `<div class="card-actions">
@@ -233,111 +313,63 @@ function cambiarImagenConTransicion(imagen, ruta) {
   }, 100);
 }
 
+/** Fondo pastel de la portada: el tono elegido a mano o una mezcla clara del color. */
+function tonoPastel(variante) {
+  if (TONOS_PASTEL_HERO[variante.color]) return TONOS_PASTEL_HERO[variante.color];
+  const canal = desde => Math.round(255 - (255 - Number.parseInt(variante.hex.slice(desde, desde + 2), 16)) * 0.1);
+  return `rgb(${canal(1)}, ${canal(3)}, ${canal(5)})`;
+}
+
 function configurarHeroDestacado() {
   const hero = document.querySelector("[data-featured-product]");
-  if (!hero) return;
+  const prenda = catalogoActual.find(item => item.destacada) || catalogoActual[0];
+  if (!hero || !prenda) return;
 
-  const prenda = catalogoActual.find(item => item.id === "vestido_003");
-  if (!prenda || !prenda.imagenes || !prenda.imagenes.rojo) {
-    throw new Error("No se encontró la imagen roja de Vestido 003 para el Hero.");
-  }
-
-  const colores = COLORES.filter(color => prenda.imagenes[color.id]);
-  const existencias = prenda.existencias && typeof prenda.existencias === "object"
-    ? prenda.existencias
-    : {};
+  const variantes = variantesDe(prenda);
   const swatches = hero.querySelector("[data-hero-swatches]");
   const imagen = hero.querySelector("[data-hero-image]");
-  const colorName = hero.querySelector("[data-hero-color-name]");
-  const colorStock = hero.querySelector("[data-hero-color-stock]");
+  const comprables = variantes.map(variante => disponibilidad(prenda, variante).comprable);
+  // Si la portada escrita en el HTML es de esta prenda, se respeta su color.
+  let actual = variantes.findIndex(v => v.imagen === imagen.getAttribute("src"));
+  if (actual < 0) actual = variantes.indexOf(variantes.find(v => v.predeterminada) || variantes[0]);
 
-  swatches.innerHTML = colores.map(color => {
-    const stockConocido = Object.prototype.hasOwnProperty.call(existencias, color.id)
-      && existencias[color.id] !== null
-      && existencias[color.id] !== ""
-      && Number.isFinite(Number(existencias[color.id]));
-    const sinStock = stockConocido && Number(existencias[color.id]) <= 0;
-    return `
-      <button
-        class="hero-swatch"
-        type="button"
-        style="background-color:${color.hex}"
-        aria-label="${color.nombre}${sinStock ? " (sin stock)" : ""}"
-        aria-pressed="${color.id === "rojo"}"
-        title="${color.nombre}${sinStock ? " · Sin stock" : ""}"
-        data-hero-color="${color.id}"
-        ${sinStock ? "disabled" : ""}></button>
-    `;
+  hero.querySelector(".hero-product-controls").setAttribute("aria-label", `Colores de ${prenda.nombre}`);
+  document.querySelector("[data-hero-price]").textContent = `$${Number(prenda.precioDetal).toFixed(2)} USD`;
+  swatches.innerHTML = variantes.map((variante, indice) => {
+    const aviso = comprables[indice] ? "" : " (agotado)";
+    return `<button class="hero-swatch" type="button" style="background-color:${escaparHtml(variante.hex)}"
+      aria-label="${escaparHtml(variante.nombre)}${aviso}" title="${escaparHtml(variante.nombre)}${aviso}"
+      data-hero-color="${indice}" ${comprables[indice] ? "" : "disabled"}></button>`;
   }).join("");
 
-  function seleccionarColor(colorId) {
-    const color = colores.find(item => item.id === colorId);
-    if (!color) throw new Error(`No se encontró el color ${colorId} para Vestido 003.`);
-    const tonoPastel = TONOS_PASTEL_HERO[color.id];
-    if (!tonoPastel) throw new Error(`No se encontró el tono pastel para ${color.nombre}.`);
-    imagen.src = prenda.imagenes[color.id];
-    imagen.alt = `${prenda.nombre} en color ${color.nombre}`;
-    hero.style.setProperty("--hero-tone", tonoPastel);
-    colorName.textContent = color.nombre;
-    if (Object.prototype.hasOwnProperty.call(existencias, color.id)
-      && existencias[color.id] !== null
-      && existencias[color.id] !== ""
-      && Number.isFinite(Number(existencias[color.id]))) {
-      colorStock.textContent = `Stock: ${Number(existencias[color.id])}`;
-    } else {
-      colorStock.textContent = "Stock: no disponible";
-    }
-    swatches.querySelectorAll("[data-hero-color]").forEach(boton => {
-      boton.setAttribute("aria-pressed", String(boton.dataset.heroColor === color.id));
-    });
+  function seleccionar(indice) {
+    actual = indice;
+    const variante = variantes[indice];
+    const stock = existenciasDe(variante);
+    imagen.src = urlImagen(variante.imagen);
+    imagen.alt = `${prenda.nombre} en color ${variante.nombre}`;
+    hero.style.setProperty("--hero-tone", tonoPastel(variante));
+    hero.querySelector("[data-hero-color-name]").textContent = variante.nombre;
+    hero.querySelector("[data-hero-color-stock]").textContent = stock === null
+      ? "Stock: no disponible"
+      : stock > 0 ? `Stock: ${stock}` : disponibilidad(prenda, variante).texto;
+    swatches.querySelectorAll("[data-hero-color]").forEach((boton, i) => boton.setAttribute("aria-pressed", String(i === indice)));
   }
 
-  seleccionarColor("rojo");
-
+  seleccionar(actual);
   hero.addEventListener("click", evento => {
     const swatch = evento.target.closest("[data-hero-color]");
-    if (swatch && !swatch.disabled) {
-      seleccionarColor(swatch.dataset.heroColor);
-      return;
-    }
-
+    if (swatch) seleccionar(Number(swatch.dataset.heroColor));
     const flecha = evento.target.closest("[data-hero-step]");
     if (!flecha) return;
-    const disponibles = colores.filter(color => {
-      if (!Object.prototype.hasOwnProperty.call(existencias, color.id)) return true;
-      const stock = existencias[color.id];
-      return stock === null || stock === "" || !Number.isFinite(Number(stock)) || Number(stock) > 0;
-    });
-    const colorActual = colores.find(color => prenda.imagenes[color.id] === imagen.getAttribute("src"))
-      || colores.find(color => color.id === "rojo");
-    const indiceActual = colores.findIndex(color => color.id === colorActual.id);
     const paso = Number(flecha.dataset.heroStep);
-    for (let desplazamiento = 1; desplazamiento <= colores.length; desplazamiento += 1) {
-      const siguiente = (indiceActual + paso * desplazamiento + colores.length) % colores.length;
-      const candidato = colores[siguiente];
-      if (!disponibles.length || disponibles.some(color => color.id === candidato.id)) {
-        seleccionarColor(candidato.id);
+    for (let i = 1; i <= variantes.length; i += 1) {
+      const siguiente = (actual + paso * i + variantes.length * i) % variantes.length;
+      if (comprables[siguiente] || !comprables.includes(true)) {
+        seleccionar(siguiente);
         break;
       }
     }
-  });
-
-  seleccionarColor("rojo");
-}
-
-function manejarCambioColor(evento) {
-  const botonColor = evento.target.closest("[data-product-color]");
-  if (!botonColor) return;
-
-  const prenda = catalogoActual.find(item => item.id === botonColor.dataset.productColor);
-  const color = obtenerColor(botonColor.dataset.color);
-  if (!prenda || !color || !prenda.imagenes[color.id]) return;
-  const imagen = document.querySelector(`[data-product-image="${prenda.id}"]`);
-  cambiarImagenConTransicion(imagen, prenda.imagenes[color.id]);
-  imagen.alt = `${prenda.nombre} en color ${color.nombre}`;
-  document.querySelector(`[data-selected-color="${prenda.id}"]`).textContent = color.nombre;
-  document.querySelectorAll(`[data-product-color="${prenda.id}"]`).forEach(boton => {
-    boton.setAttribute("aria-pressed", String(boton === botonColor));
   });
 }
 
@@ -368,34 +400,38 @@ function actualizarContadorCarrito() {
   });
 }
 
-function manejarAgregarAlCarrito(evento) {
-  const boton = evento.target.closest("[data-add-cart]");
-  if (!boton) return;
-
-  const prenda = catalogoActual.find(item => item.id === boton.dataset.addCart);
-  if (!prenda) return;
-  const etiqueta = document.querySelector(`[data-selected-color="${prenda.id}"]`);
-  const color = COLORES.find(item => item.nombre === etiqueta.textContent);
-  agregarAlCarrito(prenda, color);
-}
-
-function agregarAlCarrito(prenda, color) {
+function agregarAlCarrito(prenda, variante, talla) {
   const carrito = leerCarrito();
-  const clave = `${prenda.id}-${color.id}`;
+  const stock = existenciasDe(variante, talla);
+  // Por encargo no hay tope; el servidor vuelve a comprobarlo al hacer el pedido.
+  const maximo = stock === null || prenda.permiteEncargo ? null : stock;
+  const clave = [prenda.id, variante.id || variante.color, talla].filter(Boolean).join("-");
   const existente = carrito.find(item => item.clave === clave);
-  if (existente) existente.cantidad += 1;
+  if (maximo !== null && (existente?.cantidad || 0) >= maximo) {
+    mostrarAviso(`Solo hay ${maximo} en existencia de ${prenda.nombre} en ${variante.nombre}.`);
+    return;
+  }
+  if (existente) Object.assign(existente, { cantidad: existente.cantidad + 1, maximo });
   else carrito.push({
     clave,
     prendaId: prenda.id,
+    varianteId: variante.id,
+    talla,
     nombre: prenda.nombre,
-    colorId: color.id,
-    colorNombre: color.nombre,
-    imagen: prenda.imagenes[color.id],
+    colorId: variante.color,
+    colorNombre: variante.nombre,
+    imagen: variante.miniatura || variante.imagen,
     precio: Number(prenda.precioDetal),
+    maximo,
     cantidad: 1
   });
   guardarCarrito(carrito);
-  mostrarAviso(`${prenda.nombre} en ${color.nombre} fue añadido al carrito.`);
+  mostrarAviso(`${prenda.nombre} en ${variante.nombre} fue añadido al carrito.`);
+}
+
+/** Color y, si la prenda tiene varias, talla de una línea del carrito o de un pedido. */
+function describirVariante(color, talla) {
+  return talla && talla !== "UNICA" ? `${color} · Talla ${talla}` : color;
 }
 
 function mostrarAviso(mensaje) {
@@ -443,10 +479,10 @@ function renderizarCarrito() {
   }
   contenedor.innerHTML = carrito.map(item => `
     <article class="cart-item">
-      <img class="cart-item-image" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
+      <img class="cart-item-image" src="${escaparHtml(urlImagen(item.imagen))}" alt="${escaparHtml(item.nombre)}">
       <div class="cart-item-content">
         <h3 class="cart-item-title">${escaparHtml(item.nombre)}</h3>
-        <p class="cart-item-price">${escaparHtml(item.colorNombre)} · $${formatoDinero(Number(item.precio))}</p>
+        <p class="cart-item-price">${escaparHtml(describirVariante(item.colorNombre, item.talla))} · $${formatoDinero(Number(item.precio))}</p>
         <p class="cart-item-subtotal">Subtotal: $${formatoDinero(item.precio * item.cantidad)}</p>
         <div class="cart-item-controls">
           <div class="quantity-control" aria-label="Cantidad">
@@ -478,6 +514,10 @@ function cambiarCantidad(clave, cambio) {
   const carrito = leerCarrito();
   const item = carrito.find(producto => producto.clave === clave);
   if (!item) return;
+  if (cambio > 0 && Number.isInteger(item.maximo) && item.cantidad >= item.maximo) {
+    mostrarAviso(`Solo hay ${item.maximo} en existencia.`);
+    return;
+  }
   item.cantidad += cambio;
   const filtrado = item.cantidad > 0
     ? carrito
@@ -584,11 +624,9 @@ async function crearPedidoWhatsApp() {
   if (token && window.apiClient) {
     try {
       const resultado = await window.apiClient.createOrder({
-        items: carrito.map(item => ({
-          prenda: item.prendaId,
-          color: item.colorId,
-          cantidad: item.cantidad,
-        })),
+        items: carrito.map(item => (item.varianteId
+          ? { variante: item.varianteId, talla: item.talla, cantidad: item.cantidad }
+          : { prenda: item.prendaId, color: item.colorId, cantidad: item.cantidad })),
         entrega,
         metodo_pago: pago.toLowerCase().includes("binance") ? "binance" : "pago_movil",
         referencia_ultimos4: referencia.value,
@@ -602,7 +640,7 @@ async function crearPedidoWhatsApp() {
     return;
   }
 
-  const items = carrito.map(item => `${item.cantidad}x ${item.nombre} (${item.colorNombre})`).join(", ");
+  const items = carrito.map(item => `${item.cantidad}x ${item.nombre} (${describirVariante(item.colorNombre, item.talla)})`).join(", ");
   const mensaje = `Hola, quiero confirmar un pedido en Bodyloveu. Prendas: ${items || "sin prendas"}. Entrega: ${entrega}. Pago: ${pago}. Referencia: ${referencia.value}.`;
   abrirWhatsApp(mensaje);
 }
@@ -633,11 +671,12 @@ async function configurarPrecioBCV() {
   try {
     const tasa = await window.apiClient.getBcvRate();
     const valor = Number(tasa?.tasa);
-    if (!Number.isFinite(valor) || valor <= 0) throw new Error("La tasa BCV no es válida.");
+    const precio = Number((catalogoActual.find(item => item.destacada) || catalogoActual[0])?.precioDetal);
+    if (!(valor > 0) || !(precio > 0)) throw new Error("La tasa BCV no es válida.");
     etiqueta.textContent = `Bs ${new Intl.NumberFormat("es-VE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    }).format(15 * valor)}`;
+    }).format(precio * valor)}`;
   } catch (error) {
     console.warn("No se pudo actualizar la conversión BCV del Hero:", error);
   }
@@ -645,6 +684,8 @@ async function configurarPrecioBCV() {
 
 async function iniciarTienda() {
   await cargarCatalogo();
+  document.dispatchEvent(new CustomEvent("catalogo-listo", { detail: catalogoActual }));
+  configurarCatalogo();
   configurarHeroDestacado();
   configurarPrecioBCV();
   await cargarPedidosPanel();

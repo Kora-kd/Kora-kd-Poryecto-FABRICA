@@ -1,6 +1,7 @@
 const PRENDAS = [
   {
     id: "vestido_001",
+    colorInicial: "beige",
     nombre: "Vestido 001",
     categoria: "dama",
     precioDetal: 15,
@@ -17,6 +18,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_002",
+    colorInicial: "negro",
     nombre: "Vestido 002",
     categoria: "dama",
     precioDetal: 15,
@@ -33,6 +35,8 @@ const PRENDAS = [
   },
   {
     id: "vestido_003",
+    colorInicial: "negro",
+    destacada: true,
     nombre: "Vestido 003",
     categoria: "dama",
     precioDetal: 15,
@@ -49,6 +53,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_004",
+    colorInicial: "blanco",
     nombre: "Vestido 004",
     categoria: "dama",
     precioDetal: 15,
@@ -65,6 +70,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_005",
+    colorInicial: "blanco",
     nombre: "Vestido 005",
     categoria: "dama",
     precioDetal: 15,
@@ -81,6 +87,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_006",
+    colorInicial: "vinotinto",
     nombre: "Vestido 006",
     categoria: "dama",
     precioDetal: 15,
@@ -97,6 +104,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_007",
+    colorInicial: "negro",
     nombre: "Vestido 007",
     categoria: "dama",
     precioDetal: 15,
@@ -113,6 +121,7 @@ const PRENDAS = [
   },
   {
     id: "vestido_008",
+    colorInicial: "beige",
     nombre: "Vestido 008",
     categoria: "dama",
     precioDetal: 15,

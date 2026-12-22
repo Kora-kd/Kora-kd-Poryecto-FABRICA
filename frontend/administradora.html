@@ -14,6 +14,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/sugerencias-color.js" defer></script>
+  <script src="js/admin-catalogo.js" defer></script>
 </head>
 <body data-role-page="administradora">
   <header class="site-header">
@@ -24,20 +25,11 @@
     <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
   </header>
   <main class="role-page">
-    <header class="role-heading"><div><p class="eyebrow">Gestión comercial · Vista de maqueta</p><h1>Administración</h1><p class="fine-print">Los cambios se activarán al conectar el backend.</p></div><button class="button button-primary" type="button" data-demo-action="El formulario de catálogo requiere conexión al backend.">Agregar vestido</button></header>
+    <header class="role-heading"><div><p class="eyebrow">Gestión comercial</p><h1>Administración</h1></div><a class="button button-primary" href="admin-producto.html" data-admin-new>Agregar vestido</a></header>
     <section class="admin-layout">
-      <div class="catalog-manager">
-        <div class="role-section-head"><div><p class="eyebrow">Catálogo</p><h2>Prendas y variantes</h2></div><span>8 vestidos</span></div>
-        <div class="garment-list">
-          <article class="garment-row"><img src="img/recortes/vestido-001.png" alt="Vestido 001"><div><h3>Vestido 001</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-002.png" alt="Vestido 002"><div><h3>Vestido 002</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-003.png" alt="Vestido 003"><div><h3>Vestido 003</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="La edición requiere conexión al backend.">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-004.png" alt="Vestido 004"><div><h3>Vestido 004</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 004 no disponible sin backend">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-005.png" alt="Vestido 005"><div><h3>Vestido 005</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 005 no disponible sin backend">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-006.png" alt="Vestido 006"><div><h3>Vestido 006</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 006 no disponible sin backend">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-007.png" alt="Vestido 007"><div><h3>Vestido 007</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 007 no disponible sin backend">Editar</button></article>
-          <article class="garment-row"><img src="img/recortes/vestido-008.png" alt="Vestido 008"><div><h3>Vestido 008</h3><p>$15,00 detal · 8 variantes</p></div><button class="button button-outline" type="button" data-demo-action="Editor de Vestido 008 no disponible sin backend">Editar</button></article>
-        </div>
+      <div class="catalog-manager" data-admin-catalog>
+        <div class="role-section-head"><div><p class="eyebrow">Catálogo</p><h2>Prendas y variantes</h2></div><span data-admin-catalog-count></span></div>
+        <div class="garment-list" data-admin-catalog-list aria-live="polite"><p class="empty-state">Cargando productos…</p></div>
       </div>
       <aside class="config-card">
         <p class="eyebrow">Parámetros</p><h2>Reglas configurables</h2>

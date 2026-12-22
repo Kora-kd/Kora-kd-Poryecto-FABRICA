@@ -13,7 +13,7 @@
   function renderNote(note, demo = false) {
     const items = note.items.map(item => `<tr>
       <td>${escapeHtml(item.prenda || item.name)}</td>
-      <td>${escapeHtml(item.color)}</td>
+      <td>${escapeHtml(item.talla && item.talla !== "UNICA" ? `${item.color} · Talla ${item.talla}` : item.color)}</td>
       <td>${escapeHtml(item.cantidad || item.quantity)}</td>
       <td>$${money(item.precio || item.price)}</td>
     </tr>`).join("");

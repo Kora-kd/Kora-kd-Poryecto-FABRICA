@@ -66,6 +66,9 @@ app.get("/api/tasa/bcv", async (req, res, next) => {
   }
 });
 
+// El cliente del navegador vive en frontend/api y comparte prefijo con la API.
+app.get("/api/apiClient.js", (req, res) => res.sendFile(path.join(frontendRoot, "api", "apiClient.js")));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminProductRoutes);
 app.use("/api/bitacora", auditRoutes);
