@@ -248,6 +248,8 @@ function configurarHeroDestacado() {
     : {};
   const swatches = hero.querySelector("[data-hero-swatches]");
   const imagen = hero.querySelector("[data-hero-image]");
+  const colorName = hero.querySelector("[data-hero-color-name]");
+  const colorStock = hero.querySelector("[data-hero-color-stock]");
 
   swatches.innerHTML = colores.map(color => {
     const stockConocido = Object.prototype.hasOwnProperty.call(existencias, color.id)
@@ -276,10 +278,21 @@ function configurarHeroDestacado() {
     imagen.src = prenda.imagenes[color.id];
     imagen.alt = `${prenda.nombre} en color ${color.nombre}`;
     hero.style.setProperty("--hero-tone", tonoPastel);
+    colorName.textContent = color.nombre;
+    if (Object.prototype.hasOwnProperty.call(existencias, color.id)
+      && existencias[color.id] !== null
+      && existencias[color.id] !== ""
+      && Number.isFinite(Number(existencias[color.id]))) {
+      colorStock.textContent = `Stock: ${Number(existencias[color.id])}`;
+    } else {
+      colorStock.textContent = "Stock: no disponible";
+    }
     swatches.querySelectorAll("[data-hero-color]").forEach(boton => {
       boton.setAttribute("aria-pressed", String(boton.dataset.heroColor === color.id));
     });
   }
+
+  seleccionarColor("rojo");
 
   hero.addEventListener("click", evento => {
     const swatch = evento.target.closest("[data-hero-color]");
@@ -613,9 +626,27 @@ function configurarWhatsApp() {
   });
 }
 
+async function configurarPrecioBCV() {
+  const etiqueta = document.querySelector("[data-hero-bcv]");
+  if (!etiqueta || !window.apiClient) return;
+
+  try {
+    const tasa = await window.apiClient.getBcvRate();
+    const valor = Number(tasa?.tasa);
+    if (!Number.isFinite(valor) || valor <= 0) throw new Error("La tasa BCV no es válida.");
+    etiqueta.textContent = `Bs ${new Intl.NumberFormat("es-VE", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(15 * valor)}`;
+  } catch (error) {
+    console.warn("No se pudo actualizar la conversión BCV del Hero:", error);
+  }
+}
+
 async function iniciarTienda() {
   await cargarCatalogo();
   configurarHeroDestacado();
+  configurarPrecioBCV();
   await cargarPedidosPanel();
   configurarWhatsApp();
   configurarCarrito();
