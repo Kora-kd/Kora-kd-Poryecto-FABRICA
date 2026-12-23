@@ -15,8 +15,7 @@ const locationRoutes = require("./routes/ubicacion");
 const bitacora = require("./middlewares/bitacora");
 const { medios } = require("./services/almacenamiento");
 const trabajos = require("./services/trabajos");
-const { authenticate, authorizeRoles } = require("./middlewares/authRol");
-const { getBcvRate, setManualBcvRate } = require("./services/bcvService");
+const { getBcvRate } = require("./services/bcvService");
 
 const app = express();
 const frontendRoot = path.resolve(__dirname, "..", "frontend");
@@ -66,24 +65,6 @@ app.get("/api/tasa/bcv", async (req, res, next) => {
     return next(error);
   }
 });
-
-app.put(
-  "/api/tasa/bcv",
-  authenticate,
-  authorizeRoles("administradora", "superadministrador"),
-  async (req, res, next) => {
-    try {
-      const resultado = await setManualBcvRate({
-        tasa: req.body?.tasa,
-        fechaTasa: req.body?.fecha_tasa,
-        usuarioId: req.user?.id,
-      });
-      return res.json(resultado);
-    } catch (error) {
-      return next(error);
-    }
-  },
-);
 
 // El cliente del navegador vive en frontend/api y comparte prefijo con la API.
 app.get("/api/apiClient.js", (req, res) => res.sendFile(path.join(frontendRoot, "api", "apiClient.js")));
