@@ -1,5 +1,9 @@
 const crypto = require("node:crypto");
 const pool = require("../config/db");
+const {
+  hashPasswordTripleMd5,
+  verifyPasswordTripleMd5,
+} = require("../services/passwordService");
 
 function httpError(status, message) {
   const error = new Error(message);
@@ -65,11 +69,12 @@ async function register(req, res, next) {
     );
     if (!role.rowCount) throw httpError(500, "No está configurado el rol cliente.");
 
+    const passwordHash = hashPasswordTripleMd5(password);
     const inserted = await client.query(
       `INSERT INTO usuarios
          (id_rol, tipo_documento, numero_documento, nombres, apellidos,
           correo_principal, password_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, crypt($7, gen_salt('bf', 12)))
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id_usuario, nombres, apellidos, correo_principal`,
       [
         role.rows[0].id_rol,
@@ -78,7 +83,7 @@ async function register(req, res, next) {
         nombres,
         apellidos,
         correo,
-        password,
+        passwordHash,
       ],
     );
     const user = inserted.rows[0];
@@ -133,11 +138,7 @@ async function login(req, res, next) {
     let valid = false;
 
     if (user && !blocked && user.estado === "activo") {
-      const verified = await client.query(
-        "SELECT $1 = crypt($2, $1) AS valid",
-        [user.password_hash, password],
-      );
-      valid = verified.rows[0].valid === true;
+      valid = verifyPasswordTripleMd5(password, user.password_hash);
     }
 
     await client.query(
@@ -259,4 +260,4 @@ async function logout(req, res, next) {
   }
 }
 
-module.exports = { register, login, me, updateMe, logout };
+module.exports = { register, login, me, updateMe, logout, hashPasswordTripleMd5, verifyPasswordTripleMd5 };
