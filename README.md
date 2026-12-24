@@ -1,6 +1,6 @@
 # Bodyloveu
 
-Tienda de vestidos con catálogo, cuentas y pedidos, y un panel donde la administradora sube fotos, marca las partes de la prenda, elige colores y publica las variantes sin ayuda técnica.
+Tienda de vestidos con catálogo y cuentas. El catálogo aprobado administra prendas por color con talla única; la personalización de fotografías pertenece al flujo heredado y no forma parte del alta actual.
 
 ## Stack canónico
 
@@ -11,7 +11,7 @@ El stack activo y soportado es `backend/app.js` + `frontend/` + `database/`, con
 - Backend: `backend/app.js`, iniciado mediante `npm start` desde `backend/`.
 - Frontend: `frontend/`, servido por el backend en `http://localhost:3000`.
 - Procesador de imágenes: `procesador/iniciar.py`, servicio local en el puerto `8090`.
-- SQL activo: scripts `database/01` a `database/10`, ejecutados en orden sobre `bodyloveu_db`.
+- Esquema aprobado: `bodyloveu_db` en PostgreSQL 19. Los scripts actuales `database/01` a `database/10` describen módulos del esquema anterior; no los ejecutes sobre `bodyloveu_db` hasta reconciliarlos con el SQL aprobado.
 - Legado: `aislada/` conserva archivos históricos y no debe usarse como fuente del código ejecutable.
 
 ## Estructura
@@ -25,23 +25,21 @@ El stack activo y soportado es `backend/app.js` + `frontend/` + `database/`, con
 - `assets-raw/`: fuentes, máscaras y herramienta para regenerar recortes y variantes de color.
 - `docs/` y `Maquetado/`: documentación, revisiones y referencias visuales del proyecto.
 
-Los vestidos nuevos se crean desde el panel. La herramienta anterior sigue disponible para los del catálogo original: para regenerar uno, usa los modos individuales disponibles `--vestido-001` a `--vestido-004`, por ejemplo `python assets-raw\tools\generar_colores.py --vestido-004`.
+Las prendas nuevas se crean desde el panel con categoría, precios, publicación, colores registrados y stock por `Prenda + Color`. La talla es única. El catálogo usa una imagen neutral cuando no hay fotografía; no consulta `trabajos_imagen` ni requiere iniciar el procesador.
 
 ## Ejecución
 
 Configura `backend/.env` a partir de `backend/.env.example`, instala dependencias dentro de `backend/` con `npm install` y ejecuta `npm start`. Usa `http://localhost:3000`; el servidor entrega el frontend y la API bajo el mismo origen.
 
-Antes de iniciar la aplicación, configura `DATABASE_URL` para `bodyloveu_db` en PostgreSQL 19 y ejecuta allí los archivos `database/01_modulo_seguridad.sql` a `database/10_modulo_personalizacion.sql`, en orden. Para personalización de imágenes, define `PROCESADOR_TOKEN` y ejecuta `python procesador\iniciar.py` desde la raíz. La tasa BCV requiere que rapanuti/APIBs esté disponible en `http://127.0.0.1:8000`; su servicio es externo al repositorio.
+Antes de iniciar la aplicación, configura `DATABASE_URL` para la base aprobada `bodyloveu_db` en PostgreSQL 19. No ejecutes los scripts `database/01` a `database/10` sobre esa base: todavía describen un esquema distinto. El catálogo actual no requiere iniciar `procesador/`. La tasa BCV se consulta automáticamente desde rapanuti/APIBs en `http://127.0.0.1:8000` y, si no está disponible, utiliza la última tasa válida guardada en la BD; no existe ajuste manual.
 
 Si usas Live Server (puerto 5500) u otro servidor estático en un puerto libre, mantén la API ejecutándose en el puerto 3000; el cliente la detecta y esos orígenes están permitidos por defecto en CORS. No uses el puerto 8000 para servir el frontend mientras APIBs esté activo allí. Para producción con API en otro origen, configura `window.BODYLOVEU_API_BASE_URL` antes de cargar `api/apiClient.js` o añade el meta `api-base-url` con la URL completa de la API.
 
-El panel `frontend/cliente.html` consulta el historial autenticado y enlaza las notas disponibles en `frontend/nota-entrega.html`. La simulación local sigue identificada como ficticia y no se presenta como información de producción.
+Las páginas de pedidos, pagos, notas y sugerencias todavía dependen del esquema anterior; no se consideran validadas contra `bodyloveu_db` y requieren adaptadores separados.
 
-Las sugerencias se envían desde el carrusel de `frontend/index.html`; el servidor limita cada cuenta a una sugerencia por vestido cada 30 días. `frontend/administradora.html` y `frontend/super-administrador.html` incluyen la bandeja de gestión, y el cliente puede consultar su historial en `frontend/cliente.html`. La simulación persiste sus sugerencias en `localStorage` por identificador de usuario.
+## Personalización heredada
 
-## Personalización de prendas
-
-Para subir fotos y generar colores, inicia además el procesador (`procesador/iniciar.py`). Si está apagado, la tienda sigue funcionando.
+La documentación y el procesador de imágenes corresponden al módulo anterior. No están habilitados para las prendas de `bodyloveu_db`, cuyo esquema no incluye fotos, capas ni `trabajos_imagen`. Esa cola se omite de forma segura cuando la tabla no existe; no se inicia ni modifica `procesador/` como parte del catálogo aprobado.
 
 - [Diagnóstico y plan](docs/personalizacion/01-diagnostico-y-plan.md)
 - [Instalación, despliegue y reversión](docs/personalizacion/02-instalacion-y-reversion.md)
@@ -51,8 +49,10 @@ Para subir fotos y generar colores, inicia además el procesador (`procesador/in
 
 ## Datos de demostración
 
-El catálogo, el registro, el inicio/cierre de sesión, la edición de perfil y los pedidos autenticados usan la API. El cliente conserva el token de sesión en `localStorage`; los datos sensibles de credenciales se validan y almacenan en PostgreSQL.
+El catálogo, el registro, el inicio/cierre de sesión y la edición de perfil usan la API. El cliente conserva el token de sesión en `localStorage`; las credenciales se validan contra PostgreSQL.
 
-Los puntos `[PENDIENTE-01]` a `[PENDIENTE-05]` permanecen visibles como pendientes y no contienen datos inventados.
+Las cuentas nuevas se registran con nombres, correo, teléfono y contraseña; el esquema aprobado no almacena documento de identidad.
 
-La autenticación actual conserva sesiones mediante tokens Bearer y `pgcrypto`. La migración a Argon2id, cookies HttpOnly y protección CSRF indicada en la propuesta arquitectónica no forma parte de este ajuste.
+Las contraseñas se procesan con triple MD5 encapsulado en `backend/services/passwordService.js`. Como `bodyloveu_db` no tiene tabla de sesiones, los tokens Bearer aleatorios viven en memoria y expiran; reiniciar el backend cierra las sesiones activas. No se crea ni modifica una tabla para autenticación.
+
+El catálogo y su alta están alineados con `bodyloveu_db`. Pedidos, pagos y notas aún requieren su propia adaptación antes de considerarlos validados contra ese esquema.

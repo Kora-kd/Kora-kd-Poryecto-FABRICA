@@ -11,9 +11,39 @@ const PAUSA_MS = 1_500;
 let activo = false;
 let temporizador = null;
 let enCurso = null;
+let disponibilidadTabla;
+
+async function disponible() {
+  if (!disponibilidadTabla) {
+    disponibilidadTabla = pool.query(
+      "SELECT to_regclass('public.trabajos_imagen') IS NOT NULL AS disponible",
+    ).then(result => Boolean(result.rows[0]?.disponible)).catch(error => {
+      disponibilidadTabla = null;
+      throw error;
+    });
+  }
+  return disponibilidadTabla;
+}
+
+async function contarActivos(db, userId) {
+  if (!await disponible()) return 0;
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS total FROM trabajos_imagen
+     WHERE creado_por = $1 AND tipo <> 'variante' AND estado IN ('pendiente', 'procesando')`,
+    [userId],
+  );
+  return rows[0].total;
+}
+
+async function obtener(db, id) {
+  if (!await disponible()) return null;
+  const { rows } = await db.query("SELECT * FROM trabajos_imagen WHERE id_trabajo = $1", [id]);
+  return rows[0] || null;
+}
 
 /** Pone una variante en cola; si ya estaba esperando, no la repite. */
 async function encolarVariante(db, idPrenda, idVariante, idUsuario) {
+  if (!await disponible()) return { id: null, estado: "pendiente", disponible: false };
   await db.query(
     `UPDATE variantes_prenda SET estado = 'pendiente', actualizado_en = NOW() WHERE id_variante = $1`,
     [idVariante],
@@ -27,6 +57,7 @@ async function encolarVariante(db, idPrenda, idVariante, idUsuario) {
 }
 
 async function encolarSegmentacion(db, tipo, idPrenda, idFoto, datos, idUsuario) {
+  if (!await disponible()) return { id: null, estado: "pendiente", disponible: false };
   const { rows } = await db.query(
     `INSERT INTO trabajos_imagen (tipo, id_prenda, id_foto, datos, creado_por)
      VALUES ($1, $2, $3, $4, $5) RETURNING id_trabajo AS id, estado`,
@@ -188,9 +219,11 @@ function programar(espera) {
   }, espera);
 }
 
-function iniciar() {
+async function iniciar() {
+  if (!await disponible()) return false;
   activo = true;
   programar(0);
+  return true;
 }
 
 /** Avisa que hay trabajo nuevo, sin esperar al siguiente sondeo. */
@@ -204,4 +237,13 @@ async function detener() {
   await enCurso;
 }
 
-module.exports = { encolarVariante, encolarSegmentacion, iniciar, despertar, detener };
+module.exports = {
+  disponible,
+  contarActivos,
+  obtener,
+  encolarVariante,
+  encolarSegmentacion,
+  iniciar,
+  despertar,
+  detener,
+};

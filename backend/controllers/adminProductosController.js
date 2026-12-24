@@ -126,8 +126,7 @@ async function cargarProducto(db, prenda) {
                         WHERE t.id_variante = v.id_variante), '{}') AS existencias,
               COALESCE((SELECT jsonb_agg(jsonb_build_object('foto', i.id_foto, 'clave', i.clave, 'ruta', i.ruta))
                         FROM imagenes_variante i WHERE i.id_variante = v.id_variante), '[]') AS imagenes,
-              (SELECT j.error FROM trabajos_imagen j WHERE j.id_variante = v.id_variante
-               ORDER BY j.creado_en DESC LIMIT 1) AS error
+              NULL::text AS error
        FROM variantes_prenda v WHERE v.id_prenda = $1 ORDER BY v.creado_en, v.nombre, v.id_variante`, id),
     await composicion.cargarFotos(db, prenda.id_prenda),
   ];
@@ -646,6 +645,9 @@ function fraccion(valor) {
 }
 
 async function segmentar(req, res) {
+  if (!await trabajos.disponible()) {
+    return res.status(202).json({ id: null, estado: "pendiente", disponible: false });
+  }
   const prenda = await buscarPrenda(req.params.codigo);
   const foto = await buscarFoto(pool, req.params.id, prenda.id_prenda);
   const { modo, puntos = [], caja = null, proveedor = null } = req.body || {};
@@ -666,10 +668,9 @@ async function segmentar(req, res) {
       datos.proveedor = proveedor;
     }
   }
-  const { rows } = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM trabajos_imagen
-     WHERE creado_por = $1 AND tipo <> 'variante' AND estado IN ('pendiente', 'procesando')`, [req.user.id]);
-  if (rows[0].total >= 5) throw httpError(429, "Espera a que terminen las selecciones en curso.");
+  if (await trabajos.contarActivos(pool, req.user.id) >= 5) {
+    throw httpError(429, "Espera a que terminen las selecciones en curso.");
+  }
   await procesador.salud(); // Quien selecciona está esperando: mejor avisar ya que dejarlo en cola.
   const trabajo = await trabajos.encolarSegmentacion(pool, modo, prenda.id_prenda, foto.id_foto, datos, req.user.id);
   trabajos.despertar();
@@ -677,9 +678,9 @@ async function segmentar(req, res) {
 }
 
 async function buscarTrabajo(db, id) {
-  const { rows } = await db.query("SELECT * FROM trabajos_imagen WHERE id_trabajo = $1", [uuid(id)]);
-  if (!rows.length) throw httpError(404, "El trabajo no existe.");
-  return rows[0];
+  const trabajo = await trabajos.obtener(db, uuid(id));
+  if (!trabajo) throw httpError(404, "El trabajo no existe o la cola no está disponible.");
+  return trabajo;
 }
 
 async function verTrabajo(req, res) {

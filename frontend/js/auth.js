@@ -1,6 +1,7 @@
 const RUTAS_POR_ROL = {
   cliente: "cliente.html",
   asesora: "asesora.html",
+  almacenista: "index.html",
   administradora: "administradora.html",
   superadministrador: "super-administrador.html"
 };
@@ -38,7 +39,7 @@ function actualizarCabecera(sesion) {
     ? '<a class="header-link" href="#catalogo">Catálogo</a>'
     : '<a class="header-link" href="index.html">Inicio</a>';
   const panel = sesion ? RUTAS_POR_ROL[sesion.rol] : "";
-  const panelLink = panel && sesion.rol !== "cliente"
+  const panelLink = panel && !["cliente", "almacenista"].includes(sesion.rol)
     ? `<a class="header-link" href="${panel}">Mi panel</a>`
     : "";
   const cartCount = document.querySelector("[data-cart-count]")?.textContent || "0";
@@ -94,12 +95,14 @@ function crearMenuPerfil(sesion, compacto = false) {
 function configurarPerfil(contenedor, sesion) {
   const nombresRol = {
     cliente: "Cliente",
+    almacenista: "Almacenista",
     asesora: "Asesora de ventas",
     administradora: "Administradora",
     superadministrador: "Super administrador"
   };
   const etiquetasPerfil = {
     cliente: "Cliente",
+    almacenista: "Almacén",
     asesora: "Asesora",
     administradora: "Admin",
     superadministrador: "Super admin"
@@ -196,8 +199,6 @@ function configurarRegistro() {
       const datos = new FormData(formulario);
       if (!window.apiClient) throw new Error("No se cargó el cliente de API.");
       const resultado = await window.apiClient.register({
-        tipo_documento: datos.get("tipo_documento"),
-        numero_documento: datos.get("numero_documento"),
         nombres: datos.get("nombres"),
         apellidos: datos.get("apellidos"),
         correo: datos.get("correo"),

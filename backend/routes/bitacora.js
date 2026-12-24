@@ -12,15 +12,16 @@ router.get("/", authenticate, authorizeRoles("superadministrador"), async (req, 
 
   try {
     const result = await pool.query(
-      `SELECT b.id_evento AS id, b.accion, b.metodo, b.ruta,
-              b.codigo_http AS "codigoHttp", b.direccion_ip AS "direccionIp",
-              b.user_agent AS "userAgent", b.registrado_en AS "registradoEn",
-              u.nombres || ' ' || u.apellidos AS usuario,
-              r.codigo AS rol
-       FROM bitacora_auditoria b
-       LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario
-       LEFT JOIN roles r ON r.id_rol = u.id_rol
-       ORDER BY b.registrado_en DESC
+      `SELECT b.id_bitacora AS id, b.modulo, b.accion, b.entidad_afectada AS "entidadAfectada",
+              b.id_registro_afectado AS "idRegistroAfectado",
+              b.detalle_cambio AS "detalleCambio", b.fecha_evento AS "fechaEvento",
+              concat_ws(' ', u.primer_nombre, u.segundo_nombre,
+                        u.primer_apellido, u.segundo_apellido) AS usuario,
+              r.nombre_rol AS rol
+       FROM bitacora_sistema b
+       JOIN usuarios u ON u.id_usuario = b.id_usuario
+       JOIN roles r ON r.id_rol = u.id_rol
+       ORDER BY b.fecha_evento DESC
        LIMIT $1`,
       [limit],
     );

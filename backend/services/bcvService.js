@@ -59,13 +59,22 @@ async function fetchApibsRate() {
 
 async function getLastSavedRate() {
   const cached = await pool.query(
-    `SELECT fecha_tasa, tasa, fuente, consultada_en
+    `SELECT fecha_vigencia, tasa_bs_por_usd, fuente, creada_en
      FROM tasas_cambio_bcv
-     WHERE estado = 'valida'
-     ORDER BY fecha_tasa DESC, consultada_en DESC
+     WHERE activa = TRUE AND fecha_vigencia <= NOW()
+     ORDER BY fecha_vigencia DESC, creada_en DESC
      LIMIT 1`,
   );
-  return cached.rows[0] || null;
+  const row = cached.rows[0];
+  if (!row) return null;
+  return {
+    fecha_tasa: new Date(row.fecha_vigencia).toISOString().slice(0, 10),
+    tasa: Number(row.tasa_bs_por_usd),
+    fuente: row.fuente,
+    consultada_en: new Date(row.creada_en).toISOString(),
+    cached: true,
+    obsoleta: true,
+  };
 }
 
 /**
@@ -87,7 +96,7 @@ async function getBcvRate() {
     console.error("No se pudo consultar APIBs para la tasa BCV:", error.message);
     const saved = await getLastSavedRate();
     if (saved) {
-      return { ...saved, obsoleta: true };
+      return saved;
     }
 
     const unavailable = new Error("No se pudo obtener ni recuperar una tasa BCV válida.");
@@ -99,4 +108,5 @@ async function getBcvRate() {
 module.exports = {
   getBcvRate,
   parseApibsPayload,
+  getLastSavedRate,
 };
