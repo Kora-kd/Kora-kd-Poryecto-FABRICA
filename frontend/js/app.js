@@ -14,15 +14,15 @@ const COLORES = [
   { id: "beige", nombre: "Beige", hex: "#B5826A" }
 ];
 
-const TONOS_PASTEL_HERO = {
-  negro: "#F1EEF2",
-  vinotinto: "#F2E9ED",
-  rojo: "#FCE8EA",
-  blanco: "#F7F1F5",
-  verde_militar: "#EBF0E9",
-  azul_rey: "#E6EEFC",
-  marron: "#F3ECE7",
-  beige: "#F5EFE9"
+const TEMAS_HERO = {
+  negro: { bg: "#E6E1DF", archTop: "#F6F3F2", archBottom: "#D7D0CD" },
+  vinotinto: { bg: "#EAD5DC", archTop: "#F6EBEE", archBottom: "#DCBCC7" },
+  rojo: { bg: "#F2D4D8", archTop: "#FAECEE", archBottom: "#E6BCC2" },
+  blanco: { bg: "#EDE9E4", archTop: "#FFFFFF", archBottom: "#DDD6CE" },
+  verde_militar: { bg: "#D5E5DE", archTop: "#EAF3EF", archBottom: "#BCD5CA" },
+  azul_rey: { bg: "#D4DFF0", archTop: "#EBF1FA", archBottom: "#BACBE5" },
+  marron: { bg: "#E6D8CE", archTop: "#F5EDE8", archBottom: "#D3BEAF" },
+  beige: { bg: "#EEE0D4", archTop: "#F9F2EC", archBottom: "#DEC8B5" }
 };
 
 const MENSAJES_WHATSAPP = {
@@ -320,11 +320,20 @@ function cambiarImagenConTransicion(imagen, ruta) {
   }, 100);
 }
 
-/** Fondo pastel de la portada: el tono elegido a mano o una mezcla clara del color. */
-function tonoPastel(variante) {
-  if (TONOS_PASTEL_HERO[variante.color]) return TONOS_PASTEL_HERO[variante.color];
-  const canal = desde => Math.round(255 - (255 - Number.parseInt(variante.hex.slice(desde, desde + 2), 16)) * 0.1);
-  return `rgb(${canal(1)}, ${canal(3)}, ${canal(5)})`;
+function temaPastelHero(variante) {
+  const definido = TEMAS_HERO[variante.color];
+  if (definido) return definido;
+
+  const hex = /^#[0-9a-f]{6}$/i.test(variante.hex || "") ? variante.hex : "#B90F0F";
+  const mezclar = intensidad => `#${[1, 3, 5].map(inicio => {
+    const canal = Number.parseInt(hex.slice(inicio, inicio + 2), 16);
+    return Math.round(255 - (255 - canal) * intensidad).toString(16).padStart(2, "0");
+  }).join("")}`;
+  return {
+    bg: mezclar(0.18),
+    archTop: mezclar(0.05),
+    archBottom: mezclar(0.28)
+  };
 }
 
 function configurarHeroDestacado() {
@@ -336,9 +345,13 @@ function configurarHeroDestacado() {
   const swatches = hero.querySelector("[data-hero-swatches]");
   const imagen = hero.querySelector("[data-hero-image]");
   const comprables = variantes.map(variante => disponibilidad(prenda, variante).comprable);
-  // Si la portada escrita en el HTML es de esta prenda, se respeta su color.
-  let actual = variantes.findIndex(v => v.imagen === imagen.getAttribute("src"));
-  if (actual < 0) actual = Math.max(0, variantes.findIndex(v => v.color === varianteInicial(prenda).color && v.id === varianteInicial(prenda).id));
+  const heroSection = hero.closest(".hero-featured");
+  let actual = variantes.findIndex(variante => variante.color === imagen.dataset.heroColor);
+  if (actual < 0) actual = variantes.findIndex(variante => variante.imagen === imagen.getAttribute("src"));
+  if (actual < 0) {
+    const inicial = varianteInicial(prenda);
+    actual = Math.max(0, variantes.findIndex(variante => variante.color === inicial.color && variante.id === inicial.id));
+  }
 
   hero.querySelector(".hero-product-controls").setAttribute("aria-label", `Colores de ${prenda.nombre}`);
   document.querySelector("[data-hero-price]").textContent = `$${Number(prenda.precioDetal).toFixed(2)} USD`;
@@ -352,14 +365,35 @@ function configurarHeroDestacado() {
   function seleccionar(indice) {
     actual = indice;
     const variante = variantes[indice];
-    const stock = existenciasDe(variante);
-    imagen.src = urlImagen(variante.imagen);
+    const rutaOriginal = urlImagen(variante.imagen);
+    const rutaFuente = String(variante.imagen || "").replace(/\\/g, "/");
+    const archivo = rutaFuente.split("/").pop();
+    const esHeroLocal = prenda.id === "vestido_003"
+      && rutaFuente.includes("/colores/")
+      && /^vestido-003-[a-z0-9-]+\.png$/i.test(archivo);
+    const rutaHero = esHeroLocal ? `img/hero/${archivo}` : rutaOriginal;
+    const rutasFallback = [...new Set([
+      rutaOriginal !== rutaHero ? rutaOriginal : null,
+      prenda.id === "vestido_003" && rutaHero !== "img/hero/vestido-003-rojo.png"
+        ? "img/hero/vestido-003-rojo.png"
+        : null
+    ].filter(Boolean))];
+    let indiceFallback = 0;
+    imagen.onerror = () => {
+      if (indiceFallback >= rutasFallback.length) {
+        imagen.onerror = null;
+        return;
+      }
+      imagen.src = rutasFallback[indiceFallback];
+      indiceFallback += 1;
+    };
+    imagen.dataset.heroColor = variante.color;
+    imagen.src = rutaHero;
     imagen.alt = `${prenda.nombre} en color ${variante.nombre}`;
-    hero.style.setProperty("--hero-tone", tonoPastel(variante));
-    hero.querySelector("[data-hero-color-name]").textContent = variante.nombre;
-    hero.querySelector("[data-hero-color-stock]").textContent = stock === null
-      ? "Stock: no disponible"
-      : stock > 0 ? `Stock: ${stock}` : disponibilidad(prenda, variante).texto;
+    const tema = temaPastelHero(variante);
+    heroSection.style.setProperty("--hero-bg", tema.bg);
+    heroSection.style.setProperty("--hero-arch-top", tema.archTop);
+    heroSection.style.setProperty("--hero-arch-bottom", tema.archBottom);
     swatches.querySelectorAll("[data-hero-color]").forEach((boton, i) => boton.setAttribute("aria-pressed", String(i === indice)));
   }
 
