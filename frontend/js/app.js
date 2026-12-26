@@ -234,8 +234,14 @@ function etiquetaEstadoPedido(estado) {
   return estados[estado] || ["Estado desconocido", "incidencia", "status-warning"];
 }
 
+function contenedorPedidosPanel() {
+  return document.querySelector("[data-orders-panel]")
+    || document.querySelector('[data-role-page="asesora"] .role-grid')
+    || document.querySelector('[data-role-page="administrador"] .role-grid');
+}
+
 function renderPedidosPanel(pedidos) {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor) return;
   const conteos = { pendiente: 0, confirmado: 0, cancelado: 0, incidencia: 0 };
 
@@ -248,12 +254,17 @@ function renderPedidosPanel(pedidos) {
       const items = (Array.isArray(pedido.items) ? pedido.items : []).map(item =>
         `<li>${escaparHtml(item.prenda)} · ${escaparHtml(describirVariante(item.color, item.talla))} · ${Number(item.cantidad)} unidades</li>`
       ).join("");
-      const accion = pedido.estado === "pendiente_pago"
-        ? `<div class="card-actions">
+      let accion = "";
+      if (pedido.estado === "pendiente_pago") {
+        accion = `<div class="card-actions">
              <button class="button button-primary" type="button" data-api-order-status="pagado_confirmado" data-order-id="${escaparHtml(pedido.id)}">Confirmar pago y descontar stock</button>
              <button class="button button-outline" type="button" data-api-order-status="rechazado" data-order-id="${escaparHtml(pedido.id)}">Rechazar pago</button>
-           </div>`
-        : "";
+           </div>`;
+      } else if (pedido.estado === "pagado_confirmado") {
+        accion = pedido.numeroNota
+          ? `<div class="card-actions"><a class="button button-outline" href="nota-entrega.html?numero=${encodeURIComponent(pedido.numeroNota)}">Ver nota ${escaparHtml(pedido.numeroNota)}</a></div>`
+          : `<div class="card-actions"><button class="button button-outline" type="button" data-api-emit-note="${escaparHtml(pedido.id)}">Emitir nota de entrega</button></div>`;
+      }
       return `
         <article class="order-card" data-status="${estadoFiltro}">
           <div class="order-card-head">
@@ -278,8 +289,12 @@ function renderPedidosPanel(pedidos) {
 }
 
 async function cargarPedidosPanel() {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor || !localStorage.getItem(window.API_SESSION_KEY || "bodyloveu_api_token")) return;
+  const sesion = window.authListo ? await window.authListo : null;
+  if (sesion && window.bodyloveuRoles && !window.bodyloveuRoles.coincideRol(sesion.rolBase || sesion.rol, ["administrador", "root"])) {
+    return;
+  }
   try {
     const pedidos = await window.apiClient.getOrders();
     if (!Array.isArray(pedidos)) throw new Error("La API devolvió una lista de pedidos inválida.");
@@ -292,9 +307,24 @@ async function cargarPedidosPanel() {
 }
 
 function configurarAccionesPedidos() {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor) return;
   contenedor.addEventListener("click", async evento => {
+    const botonNota = evento.target.closest("[data-api-emit-note]");
+    if (botonNota) {
+      botonNota.disabled = true;
+      try {
+        const nota = await window.apiClient.createDeliveryNote(Number(botonNota.dataset.apiEmitNote));
+        await cargarPedidosPanel();
+        mostrarAviso(`Nota de entrega ${nota.numero} emitida.`);
+      } catch (error) {
+        console.error("No se pudo emitir la nota de entrega:", error);
+        botonNota.disabled = false;
+        mostrarAviso(error.message || "No se pudo emitir la nota de entrega.");
+      }
+      return;
+    }
+
     const boton = evento.target.closest("[data-api-order-status]");
     if (!boton) return;
     boton.disabled = true;
@@ -452,10 +482,18 @@ function agregarAlCarrito(prenda, variante, talla) {
     mostrarAviso(`Solo hay ${maximo} en existencia de ${prenda.nombre} en ${variante.nombre}.`);
     return;
   }
-  if (existente) Object.assign(existente, { cantidad: existente.cantidad + 1, maximo });
-  else carrito.push({
+  if (existente) {
+    Object.assign(existente, {
+      cantidad: existente.cantidad + 1,
+      maximo,
+      idPrendaColor: variante.id_prenda_color ?? existente.idPrendaColor ?? null,
+      minimoMayorN: Number(prenda.minimoMayorN ?? prenda.minimo_mayor_n ?? existente.minimoMayorN ?? 6),
+      precioMayor: Number(prenda.precioMayor ?? prenda.precio_mayor ?? existente.precioMayor ?? prenda.precioDetal),
+    });
+  } else carrito.push({
     clave,
     prendaId: prenda.id,
+    idPrendaColor: variante.id_prenda_color ?? null,
     varianteId: variante.id,
     talla,
     nombre: prenda.nombre,
@@ -463,6 +501,8 @@ function agregarAlCarrito(prenda, variante, talla) {
     colorNombre: variante.nombre,
     imagen: variante.miniatura || variante.imagen,
     precio: Number(prenda.precioDetal),
+    precioMayor: Number(prenda.precioMayor ?? prenda.precio_mayor ?? prenda.precioDetal),
+    minimoMayorN: Number(prenda.minimoMayorN ?? prenda.minimo_mayor_n ?? 6),
     maximo,
     cantidad: 1
   });
@@ -544,11 +584,24 @@ function renderizarCarrito() {
 function actualizarModalidadMayor(carrito) {
   const indicador = document.querySelector("[data-wholesale-banner]");
   if (!indicador) return;
-  const cantidad = carrito.reduce((total, item) => total + item.cantidad, 0);
-  indicador.querySelector("span").textContent = cantidad >= 6 ? "Preparado para Mayor" : "Modalidad Detal";
-  indicador.querySelector("small").textContent = cantidad >= 6
-    ? "Se requiere confirmar la regla mayorista abierta [PENDIENTE-02]."
-    : "La modalidad Mayor se prepara con un mínimo editable de 6 unidades.";
+  const porPrenda = new Map();
+  for (const item of carrito) {
+    const actual = porPrenda.get(item.prendaId) || {
+      unidades: 0,
+      minimo: Number(item.minimoMayorN) || 6,
+    };
+    actual.unidades += Number(item.cantidad || 0);
+    const prendaCatalogo = catalogoActual.find(p => p.id === item.prendaId);
+    if (prendaCatalogo?.minimoMayorN) actual.minimo = Number(prendaCatalogo.minimoMayorN);
+    porPrenda.set(item.prendaId, actual);
+  }
+  const grupos = [...porPrenda.values()];
+  const aplicaMayor = grupos.some(grupo => grupo.unidades >= grupo.minimo);
+  const minimoReferencia = grupos.length ? Math.min(...grupos.map(grupo => grupo.minimo)) : 6;
+  indicador.querySelector("span").textContent = aplicaMayor ? "Modalidad Mayor aplicada" : "Modalidad Detal";
+  indicador.querySelector("small").textContent = aplicaMayor
+    ? "Alcanzaste el mínimo mayorista por prenda configurado en el catálogo."
+    : `El precio mayorista se activa automáticamente al alcanzar el mínimo por prenda (desde ${minimoReferencia} unidades).`;
 }
 
 function cambiarCantidad(clave, cambio) {
@@ -665,11 +718,12 @@ async function crearPedidoWhatsApp() {
   if (token && window.apiClient) {
     try {
       const resultado = await window.apiClient.createOrder({
-        items: carrito.map(item => (item.varianteId
-          ? { variante: item.varianteId, talla: item.talla, cantidad: item.cantidad }
+        items: carrito.map(item => (item.idPrendaColor
+          ? { id_prenda_color: item.idPrendaColor, cantidad: item.cantidad }
           : { prenda: item.prendaId, color: item.colorId, cantidad: item.cantidad })),
         entrega,
         metodo_pago: pago.toLowerCase().includes("binance") ? "binance" : "pago_movil",
+        referencia_pago: referencia.value,
         referencia_ultimos4: referencia.value,
       });
       clearCart();

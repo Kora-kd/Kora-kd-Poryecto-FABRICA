@@ -10,6 +10,8 @@
     APROBADA: "Aprobada",
     DESCARTADA: "Descartada",
   };
+  const ROLES_LECTURA_CREACION = ["usuario_normal", "almacenista", "administrador", "root"];
+  const ROLES_GESTION = ["administrador", "root"];
   let productos = typeof PRENDAS !== "undefined" ? PRENDAS : [];
   let sugerencias = [];
   let indiceProducto = 0;
@@ -20,6 +22,28 @@
     return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[caracter]);
+  }
+
+  function rolCanonico(profile) {
+    const raw = profile?.rolBase || profile?.rol || "";
+    if (window.bodyloveuRoles?.normalizarRolCanonico) {
+      return window.bodyloveuRoles.normalizarRolCanonico(raw);
+    }
+    const map = {
+      superadministrador: "root",
+      administradora: "administrador",
+      cliente: "usuario_normal",
+    };
+    const key = String(raw).trim().toLowerCase();
+    return map[key] || key;
+  }
+
+  function puedeCrear(profile) {
+    return Boolean(profile && ROLES_LECTURA_CREACION.includes(rolCanonico(profile)));
+  }
+
+  function puedeGestionar(profile) {
+    return Boolean(profile && ROLES_GESTION.includes(rolCanonico(profile)));
   }
 
   function obtenerSesionActual() {
@@ -62,17 +86,17 @@
   }
 
   async function cargarSugerencias(profile) {
-    if (profile.isDemo && window.bodyloveuDemo?.getColorSuggestions) {
-      return window.bodyloveuDemo.getColorSuggestions();
-    }
     if (usarApi()) {
       if (!window.apiClient) throw new Error("No se pudo cargar el cliente de API.");
       return window.apiClient.getColorSuggestions();
     }
+    if (profile.isDemo && window.bodyloveuDemo?.getColorSuggestions) {
+      return window.bodyloveuDemo.getColorSuggestions();
+    }
     const records = leerAlmacenLocal();
-    return profile.rol === "cliente"
-      ? records.filter(item => item.usuario_id === profile.id)
-      : records;
+    return puedeGestionar(profile)
+      ? records
+      : records.filter(item => item.usuario_id === profile.id);
   }
 
   function idLocal() {
@@ -84,14 +108,14 @@
   async function crearSugerencia(profile, data) {
     if (!productos.some(item => item.id === data.prenda_id)
       || data.color_sugerido.length < 2 || data.color_sugerido.length > 80 || data.nota.length > 1000) {
-      throw new Error("La prenda, el color o la nota no son válidos.");
-    }
-    if (profile.isDemo && window.bodyloveuDemo?.createColorSuggestion) {
-      return window.bodyloveuDemo.createColorSuggestion(data);
+      throw new Error("Indica un color válido (2–80 caracteres) y una nota de hasta 1000 caracteres.");
     }
     if (usarApi()) {
       if (!window.apiClient) throw new Error("No se pudo conectar con el servicio de sugerencias.");
       return window.apiClient.createColorSuggestion(data);
+    }
+    if (profile.isDemo && window.bodyloveuDemo?.createColorSuggestion) {
+      return window.bodyloveuDemo.createColorSuggestion(data);
     }
     const records = leerAlmacenLocal();
     const exists = records.some(item => item.usuario_id === profile.id && item.prenda_id === data.prenda_id);
@@ -119,7 +143,7 @@
 
   async function responderSugerencia(id, data) {
     const profile = obtenerSesionActual();
-    if (!["administradora", "superadministrador"].includes(profile?.rol)) {
+    if (!puedeGestionar(profile)) {
       throw new Error("No tienes permiso para gestionar sugerencias.");
     }
     if (!ESTADOS.includes(data.estado) || data.estado === "PENDIENTE" || data.respuesta_staff.length > 1000) {
@@ -133,16 +157,44 @@
       return window.bodyloveuDemo.respondColorSuggestion(id, data);
     }
     const records = leerAlmacenLocal();
-    const record = records.find(item => item.id === id);
+    const record = records.find(item => String(item.id) === String(id));
     if (!record) throw new Error("La sugerencia ya no está disponible.");
     Object.assign(record, {
       estado: data.estado,
       respuesta_staff: data.respuesta_staff || record.respuesta_staff,
-      respondido_por: obtenerSesionActual()?.id || null,
+      respondido_por: profile?.id || null,
       respondido_en: new Date().toISOString(),
     });
     guardarAlmacenLocal(records);
     return record;
+  }
+
+  /** Separa el campo de color sugerido (2–80 chars) de la nota opcional sin editar index.html. */
+  function asegurarCamposSeparados(form) {
+    if (!form || form.querySelector('[name="color_sugerido"]')) return;
+    const textarea = form.querySelector('#suggestion-text, textarea[name="nota"]');
+    if (!textarea) return;
+    const noteLabel = form.querySelector('label[for="suggestion-text"]');
+    if (noteLabel) noteLabel.textContent = "Nota adicional (opcional)";
+    textarea.required = false;
+    textarea.removeAttribute("minlength");
+    textarea.rows = 3;
+
+    const colorLabel = document.createElement("label");
+    colorLabel.htmlFor = "suggestion-color";
+    colorLabel.textContent = "Color sugerido";
+    const colorInput = document.createElement("input");
+    colorInput.id = "suggestion-color";
+    colorInput.name = "color_sugerido";
+    colorInput.type = "text";
+    colorInput.minLength = 2;
+    colorInput.maxLength = 80;
+    colorInput.required = true;
+    colorInput.placeholder = "Ej. Azul lavanda";
+
+    const anchor = noteLabel || textarea;
+    form.insertBefore(colorLabel, anchor);
+    form.insertBefore(colorInput, anchor);
   }
 
   function mostrarAcceso(profile) {
@@ -156,7 +208,7 @@
       link.textContent = "Inicia sesión";
       access.append(link, " para compartir tu idea.");
       form.hidden = true;
-    } else if (!["cliente", "administradora", "superadministrador", "asesora", "almacenista"].includes(profile.rol)) {
+    } else if (!puedeCrear(profile)) {
       access.textContent = "Tu rol no tiene acceso a sugerencias.";
       form.hidden = true;
     } else {
@@ -173,7 +225,7 @@
     const subtitle = document.querySelector("[data-suggestion-subtitle]");
     const textarea = document.querySelector("#suggestion-text");
     if (subtitle) subtitle.textContent = `Cuéntanos qué tonos te encantarían en el vestido ${name}.`;
-    if (textarea) textarea.placeholder = `Ej. Me gustaría el vestido ${name} en el color de tu preferencia`;
+    if (textarea) textarea.placeholder = `Ej. Me gustaría el vestido ${name} en tela fresca para evento de día (opcional)`;
     image.src = urlImagen((indiceProducto === 0 && product.imagenes?.rojo) || varianteInicial(product).imagen);
     image.alt = "Vestido";
   }
@@ -184,7 +236,7 @@
     const message = document.querySelector("[data-suggestion-cooldown]");
     if (!form || !button || !message) return;
     const product = productos[indiceProducto];
-    const until = profile?.rol === "cliente"
+    const until = profile && rolCanonico(profile) === "usuario_normal"
       ? (disponibilidadServidor?.productId === product?.id
         ? disponibilidadServidor.until
         : siguienteFecha(profile, product?.id))
@@ -261,14 +313,17 @@
     const inbox = document.querySelector("[data-suggestion-inbox]");
     const history = document.querySelector("[data-color-suggestion-history]");
     if (!carousel && !inbox && !history) return;
-    let profile;
+
+    asegurarCamposSeparados(form);
+    let profile = null;
     try {
-      profile = obtenerSesionActual();
+      profile = window.authListo ? await window.authListo : obtenerSesionActual();
+      if (!profile) profile = obtenerSesionActual();
       if (profile) {
         sugerencias = await cargarSugerencias(profile);
         if (!Array.isArray(sugerencias)) throw new TypeError("El servidor devolvió un historial de sugerencias inválido.");
       }
-      if (inbox && !["administradora", "superadministrador"].includes(profile?.rol)) {
+      if (inbox && !puedeGestionar(profile)) {
         inbox.hidden = true;
       }
       pintar(profile);
@@ -303,20 +358,18 @@
       event.preventDefault();
       const status = document.querySelector("[data-suggestion-status]");
       const button = form.querySelector("[data-suggestion-submit]");
-      if (!profile || !["cliente", "administradora", "superadministrador", "asesora", "almacenista"].includes(profile.rol)) {
+      if (!puedeCrear(profile)) {
         status.textContent = "Inicia sesión con una cuenta autorizada para enviar una sugerencia.";
         return;
       }
       const data = new FormData(form);
-      const suggestionText = String(data.get("nota") || "").trim();
+      const colorSugerido = String(data.get("color_sugerido") || "").trim();
+      const nota = String(data.get("nota") || "").trim();
       const suggestion = {
-        id_usuario: profile.id,
         id_prenda: productos[indiceProducto]?.id,
         prenda_id: productos[indiceProducto]?.id,
-        color_propuesto: suggestionText,
-        color_sugerido: suggestionText,
-        nota: suggestionText,
-        fecha: new Date().toISOString(),
+        color_sugerido: colorSugerido,
+        nota,
       };
       button.disabled = true;
       status.textContent = "";
@@ -365,7 +418,7 @@
       status.textContent = "";
       try {
         const saved = await responderSugerencia(id, response);
-        sugerencias = sugerencias.map(item => item.id === id ? { ...item, ...saved } : item);
+        sugerencias = sugerencias.map(item => String(item.id) === String(id) ? { ...item, ...saved } : item);
         renderizarBandeja();
         const updatedForm = [...inbox.querySelectorAll("[data-suggestion-response]")]
           .find(item => item.dataset.suggestionId === id);

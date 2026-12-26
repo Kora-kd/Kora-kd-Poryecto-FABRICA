@@ -1,10 +1,86 @@
+const ROLES_CANONICOS = {
+  root: "root",
+  superadministrador: "root",
+  administrador: "administrador",
+  administradora: "administrador",
+  almacenista: "almacenista",
+  usuario_normal: "usuario_normal",
+  cliente: "usuario_normal"
+};
+
+const ALIAS_APLICACION = {
+  root: "superadministrador",
+  administrador: "administradora",
+  almacenista: "almacenista",
+  usuario_normal: "cliente"
+};
+
 const RUTAS_POR_ROL = {
+  usuario_normal: "cliente.html",
   cliente: "cliente.html",
-  asesora: "asesora.html",
   almacenista: "index.html",
+  administrador: "administradora.html",
   administradora: "administradora.html",
+  asesora: "asesora.html",
+  root: "super-administrador.html",
   superadministrador: "super-administrador.html"
 };
+
+function normalizarRolCanonico(rol) {
+  const clave = String(rol || "").trim().toLowerCase();
+  return ROLES_CANONICOS[clave] || clave;
+}
+
+function rolDeAplicacion(rol) {
+  const canonico = normalizarRolCanonico(rol);
+  return ALIAS_APLICACION[canonico] || rol;
+}
+
+function coincideRol(rolUsuario, permitidos) {
+  const lista = Array.isArray(permitidos) ? permitidos : [permitidos];
+  const canonicoUsuario = normalizarRolCanonico(rolUsuario);
+  return lista.some(item => normalizarRolCanonico(item) === canonicoUsuario);
+}
+
+window.bodyloveuRoles = {
+  normalizarRolCanonico,
+  rolDeAplicacion,
+  coincideRol
+};
+
+let resolverAuthListo;
+window.authListo = new Promise(resolve => {
+  resolverAuthListo = resolve;
+});
+
+function guardarSesionCompleta(usuario) {
+  guardarSesion(usuario);
+  try {
+    const raw = localStorage.getItem("bodyloveu_sesion");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const rolBase = normalizarRolCanonico(usuario.rolBase || usuario.rol);
+    localStorage.setItem("bodyloveu_sesion", JSON.stringify({
+      ...data,
+      nombres: usuario.nombres || data.nombres || "",
+      apellidos: usuario.apellidos || data.apellidos || "",
+      rol: rolDeAplicacion(rolBase),
+      rolBase
+    }));
+  } catch (error) {
+    console.warn("No se pudo ampliar la sesión guardada:", error);
+  }
+}
+
+function dividirNombreFallback(nombreCompleto) {
+  const partes = String(nombreCompleto || "").trim().split(/\s+/).filter(Boolean);
+  if (partes.length <= 1) return { nombres: partes[0] || "", apellidos: "" };
+  if (partes.length === 2) return { nombres: partes[0], apellidos: partes[1] };
+  return {
+    nombres: partes.slice(0, 2).join(" "),
+    apellidos: partes.slice(2).join(" ")
+  };
+}
 
 function mostrarError(formulario, mensaje) {
   const salida = formulario.querySelector("[data-form-error]");
@@ -34,19 +110,20 @@ function actualizarCabecera(sesion) {
 
   const enCatalogo = Boolean(document.querySelector("#catalogo"));
   const enCarrito = Boolean(document.querySelector("[data-cart-page]"));
-  const puedeComprar = !sesion || sesion.rol === "cliente";
+  const rolCanonico = sesion ? normalizarRolCanonico(sesion.rolBase || sesion.rol) : "";
+  const puedeComprar = !sesion || rolCanonico === "usuario_normal";
   const inicioLink = enCatalogo
     ? '<a class="header-link" href="#catalogo">Catálogo</a>'
     : '<a class="header-link" href="index.html">Inicio</a>';
-  const panel = sesion ? RUTAS_POR_ROL[sesion.rol] : "";
-  const panelLink = panel && !["cliente", "almacenista"].includes(sesion.rol)
+  const panel = sesion ? RUTAS_POR_ROL[rolCanonico] || RUTAS_POR_ROL[sesion.rol] : "";
+  const panelLink = panel && !["usuario_normal", "almacenista"].includes(rolCanonico)
     ? `<a class="header-link" href="${panel}">Mi panel</a>`
     : "";
   const cartCount = document.querySelector("[data-cart-count]")?.textContent || "0";
   const cartLink = !puedeComprar || enCarrito
     ? ""
     : `<a class="header-cart" href="carrito.html">Carrito <span class="cart-count" data-cart-count>${cartCount}</span></a>`;
-  const ordersLink = sesion?.rol === "cliente"
+  const ordersLink = rolCanonico === "usuario_normal"
     ? '<a class="header-link" href="cliente.html">Mis pedidos</a>'
     : "";
   const vistaRapida = enCatalogo && puedeComprar
@@ -79,8 +156,10 @@ function crearMenuPerfil(sesion, compacto = false) {
         <p><span data-profile-phone></span></p>
         <p><span data-profile-role></span></p>
         <form data-profile-form>
-          <label for="profile-name">Nombre</label>
-          <input id="profile-name" name="nombre" required>
+          <label for="profile-nombres">Nombres</label>
+          <input id="profile-nombres" name="nombres" maxlength="121" required>
+          <label for="profile-apellidos">Apellidos</label>
+          <input id="profile-apellidos" name="apellidos" maxlength="121" required>
           <label for="profile-phone">Teléfono</label>
           <input id="profile-phone" name="telefono" type="tel" required>
           <p class="form-error" data-profile-error role="alert" hidden></p>
@@ -93,30 +172,32 @@ function crearMenuPerfil(sesion, compacto = false) {
 }
 
 function configurarPerfil(contenedor, sesion) {
+  const rolCanonico = normalizarRolCanonico(sesion.rolBase || sesion.rol);
   const nombresRol = {
-    cliente: "Cliente",
+    usuario_normal: "Cliente",
     almacenista: "Almacenista",
-    asesora: "Asesora de ventas",
-    administradora: "Administradora",
-    superadministrador: "Super administrador"
+    administrador: "Administrador",
+    root: "Super administrador"
   };
   const etiquetasPerfil = {
-    cliente: "Cliente",
+    usuario_normal: "Cliente",
     almacenista: "Almacén",
-    asesora: "Asesora",
-    administradora: "Admin",
-    superadministrador: "Super admin"
+    administrador: "Admin",
+    root: "Root"
   };
-  const inicial = sesion.nombre.trim().charAt(0).toUpperCase() || "U";
+  const inicial = String(sesion.nombre || "").trim().charAt(0).toUpperCase() || "U";
   const avatar = contenedor.querySelector("[data-profile-initial]");
   const etiqueta = contenedor.querySelector("[data-profile-label]");
   if (avatar) avatar.textContent = inicial;
-  if (etiqueta) etiqueta.textContent = etiquetasPerfil[sesion.rol] || "Mi perfil";
+  if (etiqueta) etiqueta.textContent = etiquetasPerfil[rolCanonico] || "Mi perfil";
   contenedor.querySelector("[data-profile-name]").textContent = sesion.nombre;
   contenedor.querySelector("[data-profile-email]").textContent = sesion.correo;
   contenedor.querySelector("[data-profile-phone]").textContent = sesion.telefono || "Sin teléfono registrado";
-  contenedor.querySelector("[data-profile-role]").textContent = `Rol: ${nombresRol[sesion.rol] || sesion.rol}`;
-  contenedor.querySelector("#profile-name").value = sesion.nombre;
+  contenedor.querySelector("[data-profile-role]").textContent = `Rol: ${nombresRol[rolCanonico] || sesion.rol}`;
+
+  const fallback = dividirNombreFallback(sesion.nombre);
+  contenedor.querySelector("#profile-nombres").value = sesion.nombres || fallback.nombres;
+  contenedor.querySelector("#profile-apellidos").value = sesion.apellidos || fallback.apellidos;
   contenedor.querySelector("#profile-phone").value = sesion.telefono || "";
   contenedor.querySelector("[data-profile-form]").addEventListener("submit", guardarPerfilDesdeFormulario);
   contenedor.querySelector("[data-logout]").addEventListener("click", cerrarSesionDesdeInterfaz);
@@ -126,16 +207,20 @@ async function guardarPerfilDesdeFormulario(evento) {
   evento.preventDefault();
   const formulario = evento.currentTarget;
   const datos = new FormData(formulario);
+  const nombres = String(datos.get("nombres") || "").trim();
+  const apellidos = String(datos.get("apellidos") || "").trim();
+  const telefono = String(datos.get("telefono") || "").trim();
   try {
     const token = localStorage.getItem(window.API_SESSION_KEY || "bodyloveu_api_token");
     if (token && window.apiClient) {
       const resultado = await window.apiClient.updateProfile({
-        nombre: datos.get("nombre"),
-        telefono: datos.get("telefono"),
+        nombres,
+        apellidos,
+        telefono,
       });
-      guardarSesion(resultado.usuario);
+      guardarSesionCompleta(resultado.usuario);
     } else {
-      actualizarPerfil(datos.get("nombre"), datos.get("telefono"));
+      actualizarPerfil(`${nombres} ${apellidos}`.trim(), telefono);
     }
     window.location.reload();
   } catch (error) {
@@ -161,7 +246,8 @@ async function cerrarSesionDesdeInterfaz() {
 }
 
 function redirigirSegunRol(rol) {
-  window.location.href = RUTAS_POR_ROL[rol] || "index.html";
+  const canonico = normalizarRolCanonico(rol);
+  window.location.href = RUTAS_POR_ROL[canonico] || RUTAS_POR_ROL[rol] || "index.html";
 }
 
 function configurarIngreso() {
@@ -179,8 +265,8 @@ function configurarIngreso() {
         contrasena: datos.get("contraseña"),
       });
       localStorage.setItem(window.API_SESSION_KEY || "bodyloveu_api_token", resultado.token);
-      guardarSesion(resultado.usuario);
-      redirigirSegunRol(resultado.usuario.rol);
+      guardarSesionCompleta(resultado.usuario);
+      redirigirSegunRol(resultado.usuario.rolBase || resultado.usuario.rol);
     } catch (error) {
       console.error("No se pudo iniciar sesión:", error);
       mostrarError(formulario, error.message || "No se pudo conectar con el servidor.");
@@ -206,8 +292,8 @@ function configurarRegistro() {
         contrasena: datos.get("contraseña"),
       });
       localStorage.setItem(window.API_SESSION_KEY || "bodyloveu_api_token", resultado.token);
-      guardarSesion(resultado.usuario);
-      redirigirSegunRol(resultado.usuario.rol);
+      guardarSesionCompleta(resultado.usuario);
+      redirigirSegunRol(resultado.usuario.rolBase || resultado.usuario.rol);
     } catch (error) {
       console.error("No se pudo crear la cuenta:", error);
       mostrarError(formulario, error.message || "No se pudo crear tu cuenta.");
@@ -222,7 +308,7 @@ function configurarRecuperacion() {
   formulario.addEventListener("submit", evento => {
     evento.preventDefault();
     const aviso = formulario.querySelector("[data-recovery-status]");
-    aviso.textContent = "Te ayudamos por WhatsApp. Escríbenos y una asesora te orientará.";
+    aviso.textContent = "Te ayudamos por WhatsApp. Escríbenos y nuestro equipo te orientará.";
     aviso.hidden = false;
   });
 }
@@ -240,8 +326,9 @@ function configurarVistasDeCuenta() {
 }
 
 function protegerPagina(sesion) {
-  if (document.body.hasAttribute("data-cart-page") && sesion && sesion.rol !== "cliente") {
-    redirigirSegunRol(sesion.rol);
+  const rolCanonico = sesion ? normalizarRolCanonico(sesion.rolBase || sesion.rol) : "";
+  if (document.body.hasAttribute("data-cart-page") && sesion && rolCanonico !== "usuario_normal") {
+    redirigirSegunRol(rolCanonico);
     return;
   }
 
@@ -250,8 +337,17 @@ function protegerPagina(sesion) {
 
   if (!sesion) {
     window.location.replace("login.html");
-  } else if (sesion.rol !== rolRequerido && sesion.rol !== "superadministrador") {
-    redirigirSegunRol(sesion.rol);
+    return;
+  }
+  if (rolCanonico === "root") return;
+
+  const permitidos = rolRequerido
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean);
+  const permiteAdminEnPedidos = permitidos.includes("asesora") && rolCanonico === "administrador";
+  if (!coincideRol(rolCanonico, permitidos) && !permiteAdminEnPedidos) {
+    redirigirSegunRol(rolCanonico);
   }
 }
 
@@ -264,7 +360,7 @@ async function iniciarAutenticacion() {
     if (token && window.apiClient) {
       const resultado = await window.apiClient.me();
       sesion = resultado.usuario;
-      guardarSesion(sesion);
+      guardarSesionCompleta(sesion);
     } else if (guardada?.isDemo) {
       sesion = guardada;
     } else if (guardada) {
@@ -288,8 +384,9 @@ async function iniciarAutenticacion() {
   protegerPagina(sesion);
 
   if (document.body.dataset.authPage === "login" && sesion) {
-    redirigirSegunRol(sesion.rol);
+    redirigirSegunRol(sesion.rolBase || sesion.rol);
   }
+  resolverAuthListo(sesion);
 }
 
 document.addEventListener("DOMContentLoaded", iniciarAutenticacion);

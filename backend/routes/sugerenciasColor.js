@@ -7,17 +7,17 @@ const router = express.Router();
 router.use(authenticate);
 router.get(
   "/",
-  authorizeRoles("cliente", "administradora", "superadministrador", "asesora", "almacenista"),
+  authorizeRoles("usuario_normal", "almacenista", "administrador", "root"),
   controller.list,
 );
 router.post(
   "/",
-  authorizeRoles("cliente", "administradora", "superadministrador", "asesora", "almacenista"),
+  authorizeRoles("usuario_normal", "almacenista", "administrador", "root"),
   controller.create,
 );
 router.patch(
   "/:id",
-  authorizeRoles("administradora", "superadministrador"),
+  authorizeRoles("administrador", "root"),
   controller.respond,
 );
 

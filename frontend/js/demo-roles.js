@@ -11,6 +11,8 @@
   const STATE_KEY = "bodyloveu_demo_state";
   const DISABLED_KEY = "bodyloveu_demo_disabled";
   const REAL_SESSION_KEY = "bodyloveu_sesion";
+  const REAL_TOKEN_KEY = "bodyloveu_api_token";
+  const ORIGINAL_STORAGE_GET = Storage.prototype.getItem;
   const CART_KEY = "bodyloveu_carrito";
   const COLOR_SUGGESTIONS_KEY = "bodyloveu_sugerencias_color";
   const STORE_WHATSAPP = "584145550192";
@@ -136,9 +138,13 @@
     return map[currentPage()] || "";
   }
 
+  function hasRealAuth() {
+    return Boolean(ORIGINAL_STORAGE_GET.call(window.localStorage, REAL_TOKEN_KEY));
+  }
+
   function startDefaultSession() {
-    if (sessionStorage.getItem(DISABLED_KEY) || readSession() || currentPage() === "login.html") return;
-    if (localStorage.getItem(REAL_SESSION_KEY)) return;
+    if (hasRealAuth() || sessionStorage.getItem(DISABLED_KEY) || readSession() || currentPage() === "login.html") return;
+    if (ORIGINAL_STORAGE_GET.call(window.localStorage, REAL_SESSION_KEY)) return;
     const role = roleForPage();
     if (!role) return;
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(simulatedProfile(role)));
@@ -151,6 +157,9 @@
     const originalSet = Storage.prototype.setItem;
     const originalRemove = Storage.prototype.removeItem;
     Storage.prototype.getItem = function (key) {
+      if (this === window.localStorage && hasRealAuth()) {
+        return originalGet.call(this, key);
+      }
       const demo = this === window.localStorage ? readSession() : null;
       if (demo && key === REAL_SESSION_KEY) {
         const role = demo.rol === "superadministrador" && currentPage() === "carrito.html" ? "cliente" : demo.rol;
@@ -160,6 +169,9 @@
       return originalGet.call(this, key);
     };
     Storage.prototype.setItem = function (key, value) {
+      if (this === window.localStorage && hasRealAuth()) {
+        return originalSet.call(this, key, value);
+      }
       if (this === window.localStorage && readSession() && key === CART_KEY) {
         const state = readState();
         state.cart = JSON.parse(value);
@@ -170,6 +182,9 @@
       return originalSet.call(this, key, value);
     };
     Storage.prototype.removeItem = function (key) {
+      if (this === window.localStorage && hasRealAuth()) {
+        return originalRemove.call(this, key);
+      }
       if (this === window.localStorage && readSession() && key === CART_KEY) {
         const state = readState();
         state.cart = [];
@@ -456,7 +471,8 @@
   }
 
   function renderSuperPage() {
-    if (currentPage() !== "super-administrador.html") return;
+    // Sin simulación activa o con sesión real autenticada, conserva la vista real del superadministrador.
+    if (currentPage() !== "super-administrador.html" || !readSession() || hasRealAuth()) return;
     const main = document.querySelector("main");
     const state = readState();
     const usersBox = main.querySelector(".admin-table-card");
@@ -932,6 +948,7 @@
   }
 
   function start() {
+    if (hasRealAuth()) return;
     installStyles();
     buildToolbar();
     renderScreens();
