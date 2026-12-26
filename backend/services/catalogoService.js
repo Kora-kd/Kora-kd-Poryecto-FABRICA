@@ -89,6 +89,13 @@ function parseFields(body, partial = false) {
   if (!partial || wholesalePrice !== undefined) {
     fields.wholesalePrice = numberField(wholesalePrice, "El precio al mayor");
   }
+  if (
+    fields.detailPrice !== undefined
+    && fields.wholesalePrice !== undefined
+    && fields.wholesalePrice > fields.detailPrice
+  ) {
+    throw httpError(400, "El precio al mayor no puede ser mayor que el precio al detal.");
+  }
 
   const minimum = body.minimo_mayor_n;
   if (!partial || minimum !== undefined) {
@@ -372,10 +379,15 @@ async function update(value, body, userId) {
 
   return withTransaction(async client => {
     const current = await client.query(
-      "SELECT id_prenda FROM prendas WHERE id_prenda = $1 FOR UPDATE",
+      "SELECT id_prenda, precio_detal_usd, precio_mayor_usd FROM prendas WHERE id_prenda = $1 FOR UPDATE",
       [idPrenda],
     );
     if (!current.rowCount) throw httpError(404, "Prenda no encontrada.");
+    const nextDetail = fields.detailPrice ?? Number(current.rows[0].precio_detal_usd);
+    const nextWholesale = fields.wholesalePrice ?? Number(current.rows[0].precio_mayor_usd);
+    if (nextWholesale > nextDetail) {
+      throw httpError(400, "El precio al mayor no puede ser mayor que el precio al detal.");
+    }
     const assignments = [];
     const values = [];
     const set = (column, value) => {
