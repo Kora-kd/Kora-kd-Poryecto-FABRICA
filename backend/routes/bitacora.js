@@ -4,7 +4,7 @@ const { authenticate, authorizeRoles } = require("../middlewares/authRol");
 
 const router = express.Router();
 
-router.get("/", authenticate, authorizeRoles("superadministrador"), async (req, res, next) => {
+router.get("/", authenticate, authorizeRoles("root"), async (req, res, next) => {
   const requestedLimit = Number.parseInt(req.query.limit, 10);
   const limit = Number.isInteger(requestedLimit)
     ? Math.max(1, Math.min(requestedLimit, 100))

@@ -4,7 +4,7 @@ const {
   verifyPasswordTripleMd5,
 } = require("../services/passwordService");
 const sessions = require("../services/sessionService");
-const { applicationRole } = require("../services/roleService");
+const { applicationRole, canonicalRole } = require("../services/roleService");
 
 function httpError(status, message) {
   const error = new Error(message);
@@ -13,13 +13,82 @@ function httpError(status, message) {
 }
 
 function splitName(value, field) {
-  const parts = value.trim().split(/\s+/);
+  const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
   const first = parts.shift() || "";
   const rest = parts.join(" ");
   if (!first || first.length > 60 || rest.length > 60) {
     throw httpError(400, `${field} no es válido.`);
   }
   return [first, rest || null];
+}
+
+function splitProfileName(body, current) {
+  const hasExplicit = body.nombres !== undefined || body.apellidos !== undefined;
+  if (hasExplicit) {
+    const nombres = String(body.nombres || "").trim();
+    const apellidos = String(body.apellidos || "").trim();
+    if (!nombres || nombres.length > 121 || !apellidos || apellidos.length > 121) {
+      throw httpError(400, "Los nombres y apellidos no son válidos.");
+    }
+    const [firstName, secondName] = splitName(nombres, "Los nombres");
+    const [firstSurname, secondSurname] = splitName(apellidos, "Los apellidos");
+    return { firstName, secondName, firstSurname, secondSurname };
+  }
+
+  const nombre = String(body.nombre || "").trim();
+  if (nombre.length < 2 || nombre.length > 121) {
+    throw httpError(400, "El nombre no es válido.");
+  }
+  const parts = nombre.split(/\s+/).filter(Boolean);
+  const existingSurnames = [current?.primer_apellido, current?.segundo_apellido]
+    .filter(Boolean)
+    .join(" ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (
+    existingSurnames.length > 0
+    && parts.length > existingSurnames.length
+    && existingSurnames.every(
+      (word, index) => parts[parts.length - existingSurnames.length + index].toLowerCase() === word.toLowerCase(),
+    )
+  ) {
+    const nameParts = parts.slice(0, parts.length - existingSurnames.length);
+    const [firstName, secondName] = splitName(nameParts.join(" "), "El nombre");
+    return {
+      firstName,
+      secondName,
+      firstSurname: current.primer_apellido,
+      secondSurname: current.segundo_apellido || null,
+    };
+  }
+
+  if (parts.length === 1) {
+    const [firstName] = splitName(parts[0], "El nombre");
+    return {
+      firstName,
+      secondName: null,
+      firstSurname: current?.primer_apellido || firstName,
+      secondSurname: current?.segundo_apellido || null,
+    };
+  }
+
+  if (parts.length === 2) {
+    const [firstName] = splitName(parts[0], "El nombre");
+    const [firstSurname] = splitName(parts[1], "El apellido");
+    return { firstName, secondName: null, firstSurname, secondSurname: null };
+  }
+
+  if (parts.length === 3) {
+    const [firstName, secondName] = splitName(parts.slice(0, 2).join(" "), "Los nombres");
+    const [firstSurname] = splitName(parts[2], "El apellido");
+    return { firstName, secondName, firstSurname, secondSurname: null };
+  }
+
+  const [firstName, secondName] = splitName(parts.slice(0, 2).join(" "), "Los nombres");
+  const [firstSurname, secondSurname] = splitName(parts.slice(2).join(" "), "Los apellidos");
+  return { firstName, secondName, firstSurname, secondSurname };
 }
 
 function fullName(first, second) {
@@ -29,6 +98,7 @@ function fullName(first, second) {
 function publicUser(user, phone = "") {
   const nombres = fullName(user.primer_nombre, user.segundo_nombre);
   const apellidos = fullName(user.primer_apellido, user.segundo_apellido);
+  const rolBase = canonicalRole(user.rolBase || user.rol);
   return {
     id: user.id_usuario,
     nombre: fullName(nombres, apellidos),
@@ -36,7 +106,8 @@ function publicUser(user, phone = "") {
     apellidos,
     correo: user.correo,
     telefono: phone,
-    rol: user.rol,
+    rol: applicationRole(rolBase),
+    rolBase,
   };
 }
 
@@ -230,34 +301,36 @@ async function me(req, res, next) {
 }
 
 async function updateMe(req, res, next) {
-  const nombre = String(req.body?.nombre || "").trim();
-  const telefono = String(req.body?.telefono || "").trim();
-  if (
-    nombre.length < 2 || nombre.length > 121
-    || !/^[+0-9()\-\s]{7,20}$/.test(telefono)
-  ) {
+  const body = req.body || {};
+  const telefono = String(body.telefono || "").trim();
+  if (!/^[+0-9()\-\s]{7,20}$/.test(telefono)) {
     return res.status(400).json({ error: "El nombre o el teléfono no son válidos." });
-  }
-
-  let firstName;
-  let secondName;
-  try {
-    [firstName, secondName] = splitName(nombre, "El nombre");
-  } catch (error) {
-    return next(error);
   }
 
   let client;
   try {
     client = await pool.connect();
     await client.query("BEGIN");
-    const updated = await client.query(
-      `UPDATE usuarios SET primer_nombre = $2, segundo_nombre = $3
+    const currentResult = await client.query(
+      `SELECT id_usuario, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido
+       FROM usuarios
        WHERE id_usuario = $1 AND activo
-       RETURNING id_usuario`,
-      [req.user.id, firstName, secondName],
+       FOR UPDATE`,
+      [req.user.id],
     );
-    if (!updated.rowCount) throw httpError(404, "La cuenta ya no existe.");
+    if (!currentResult.rowCount) throw httpError(404, "La cuenta ya no existe.");
+
+    const { firstName, secondName, firstSurname, secondSurname } = splitProfileName(
+      body,
+      currentResult.rows[0],
+    );
+    await client.query(
+      `UPDATE usuarios
+       SET primer_nombre = $2, segundo_nombre = $3,
+           primer_apellido = $4, segundo_apellido = $5
+       WHERE id_usuario = $1 AND activo`,
+      [req.user.id, firstName, secondName, firstSurname, secondSurname],
+    );
 
     const existing = await client.query(
       `SELECT id_telefono FROM telefonos_usuario
@@ -296,7 +369,6 @@ async function updateMe(req, res, next) {
     await client.query("COMMIT");
     const user = userResult.rows[0];
     if (!user) throw httpError(404, "La cuenta ya no existe.");
-    user.rol = applicationRole(user.rol);
     return res.json({ usuario: publicUser(user, user.telefono || "") });
   } catch (error) {
     if (client) await client.query("ROLLBACK").catch(() => {});
@@ -317,6 +389,7 @@ module.exports = {
   me,
   updateMe,
   logout,
+  splitProfileName,
   hashPasswordTripleMd5,
   verifyPasswordTripleMd5,
 };

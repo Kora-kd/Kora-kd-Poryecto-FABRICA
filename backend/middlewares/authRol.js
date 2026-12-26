@@ -1,6 +1,6 @@
 const pool = require("../config/db");
 const sessions = require("../services/sessionService");
-const { applicationRole } = require("../services/roleService");
+const { applicationRole, canonicalRole, roleMatches } = require("../services/roleService");
 
 async function authenticate(req, res, next) {
   const authorization = req.get("authorization") || "";
@@ -30,13 +30,14 @@ async function authenticate(req, res, next) {
     }
 
     const user = result.rows[0];
+    const rolBase = canonicalRole(user.rol);
     req.user = {
       id: user.id_usuario,
       nombre: [user.primer_nombre, user.segundo_nombre, user.primer_apellido, user.segundo_apellido]
         .filter(Boolean).join(" "),
       correo: user.correo,
-      rol: applicationRole(user.rol),
-      rolBase: user.rol,
+      rol: applicationRole(rolBase),
+      rolBase,
       sessionToken: match[1],
     };
     return next();
@@ -50,7 +51,7 @@ function authorizeRoles(...roles) {
     if (!req.user) {
       return res.status(401).json({ error: "Se requiere una sesión válida." });
     }
-    if (!roles.includes(req.user.rol) && !roles.includes(req.user.rolBase)) {
+    if (!roleMatches(req.user, roles)) {
       return res.status(403).json({ error: "No tienes permiso para esta acción." });
     }
     return next();
