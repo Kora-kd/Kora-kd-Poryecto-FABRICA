@@ -1,17 +1,18 @@
 const express = require("express");
-const { crear } = require("../controllers/adminProductosController");
 const controller = require("../controllers/prendasController");
 const { authenticate, authorizeRoles } = require("../middlewares/authRol");
 
 const router = express.Router();
 const admins = authorizeRoles("administradora", "superadministrador");
+const inventoryStaff = authorizeRoles("administradora", "superadministrador", "almacenista");
 const ruta = funcion => (req, res, next) => funcion(req, res, next).catch(next);
 
+router.get("/opciones", ruta(controller.opciones));
 router.get("/", ruta(controller.listar));
-router.get("/:codigo", ruta(controller.obtener));
 router.get("/:codigo/vista", ruta(controller.vista));
-// Crea un borrador: se publica desde /api/admin cuando tiene fotos y variantes.
-router.post("/", authenticate, admins, ruta(crear));
-router.patch("/:codigo/stock", authenticate, admins, ruta(controller.ajustarStock));
+router.get("/:codigo", ruta(controller.obtener));
+router.post("/", authenticate, admins, ruta(controller.crear));
+router.patch("/:codigo", authenticate, admins, ruta(controller.actualizar));
+router.patch("/:codigo/stock", authenticate, inventoryStaff, ruta(controller.ajustarStock));
 
 module.exports = router;

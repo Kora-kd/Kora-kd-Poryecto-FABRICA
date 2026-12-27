@@ -1,51 +1,57 @@
 const express = require("express");
-const c = require("../controllers/adminProductosController");
+const prendas = require("../controllers/prendasController");
+const catalogo = require("../services/catalogoService");
 const { authenticate, authorizeRoles } = require("../middlewares/authRol");
 
 const router = express.Router();
-const megas = Number.parseInt(process.env.FOTO_MAX_MB || "20", 10);
-const imagen = express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: `${megas > 0 ? megas : 20}mb` });
-
-/** Express 4 no captura promesas rechazadas: aquí llegan al manejador de errores. */
 const ruta = funcion => (req, res, next) => funcion(req, res, next).catch(next);
 
 router.use(authenticate, authorizeRoles("administradora", "superadministrador"));
 
-router.get("/capacidades", ruta(c.capacidades));
-router.get("/colores", ruta(c.listarColores));
-router.post("/colores", ruta(c.crearColor));
+router.get("/capacidades", (req, res) => res.json({
+  disponible: false,
+  segmentacion: { asistida: [], automatica: [] },
+}));
+router.get("/colores", ruta(async (req, res) => res.json((await catalogo.options()).colores)));
+router.post("/colores", (req, res) => res.status(409).json({
+  error: "El catálogo aprobado utiliza los colores ya registrados en la base de datos.",
+}));
 
-router.get("/trabajos/:id", ruta(c.verTrabajo));
-router.get("/trabajos/:id/mascara", ruta(c.verPropuesta));
-router.post("/trabajos/:id/aplicar", ruta(c.aplicarAutomatica));
+router.get("/productos", ruta(async (req, res) => {
+  const products = await catalogo.list({ includeInactive: true });
+  return res.json(products.map(product => ({
+    codigo: product.codigo,
+    nombre: product.nombre,
+    precio_detal: product.precio_detal,
+    variantes: product.variantes.length,
+    existencias: Object.values(product.existencias).reduce((sum, stock) => sum + stock, 0),
+    estado: product.estado,
+    miniatura: product.miniatura,
+  })));
+}));
+router.post("/productos", ruta(prendas.crear));
+router.get("/productos/:codigo", ruta(async (req, res) => {
+  return res.json(await catalogo.get(req.params.codigo, { includeInactive: true }));
+}));
+router.patch("/productos/:codigo", ruta(prendas.actualizar));
+router.delete("/productos/:codigo", (req, res) => res.status(409).json({
+  error: "La base aprobada no incluye eliminación lógica de prendas.",
+}));
+router.post("/productos/:codigo/publicar", ruta(async (req, res) => {
+  req.body = { activa: true };
+  return prendas.actualizar(req, res);
+}));
+router.post("/productos/:codigo/retirar", ruta(async (req, res) => {
+  req.body = { activa: false };
+  return prendas.actualizar(req, res);
+}));
 
-router.get("/productos", ruta(c.listar));
-router.post("/productos", ruta(c.crear));
-router.get("/productos/:codigo", ruta(c.obtener));
-router.patch("/productos/:codigo", ruta(c.actualizar));
-router.delete("/productos/:codigo", ruta(c.eliminar));
-router.post("/productos/:codigo/publicar", ruta(c.publicar));
-router.post("/productos/:codigo/retirar", ruta(c.retirar));
-
-router.post("/productos/:codigo/fotos", imagen, ruta(c.subirFoto));
-router.get("/productos/:codigo/fotos/:id", ruta(c.verFoto));
-router.delete("/productos/:codigo/fotos/:id", ruta(c.eliminarFoto));
-router.post("/productos/:codigo/fotos/:id/principal", ruta(c.hacerPrincipal));
-router.post("/productos/:codigo/fotos/:id/segmentar", ruta(c.segmentar));
-
-router.post("/productos/:codigo/capas", ruta(c.crearCapa));
-router.put("/productos/:codigo/capas", ruta(c.ordenarCapas));
-router.patch("/productos/:codigo/capas/:id", ruta(c.actualizarCapa));
-router.delete("/productos/:codigo/capas/:id", ruta(c.eliminarCapa));
-router.get("/productos/:codigo/capas/:id/mascaras/:foto", ruta(c.verMascara));
-router.put("/productos/:codigo/capas/:id/mascaras/:foto", imagen, ruta(c.guardarMascara));
-router.get("/productos/:codigo/capas/:id/mascaras/:foto/versiones", ruta(c.listarVersiones));
-router.post("/productos/:codigo/capas/:id/mascaras/:foto/restaurar", ruta(c.restaurarVersion));
-
-router.post("/productos/:codigo/variantes", ruta(c.crearVariantes));
-router.post("/productos/:codigo/variantes/:accion(aprobar|regenerar)", ruta(c.revisarVariantes));
-router.patch("/productos/:codigo/variantes/:id", ruta(c.actualizarVariante));
-router.delete("/productos/:codigo/variantes/:id", ruta(c.eliminarVariante));
-router.post("/productos/:codigo/variantes/:id/:accion(aprobar|rechazar|regenerar)", ruta(c.revisarVariantes));
+const personalizacionNoDisponible = (req, res) => res.status(409).json({
+  error: "La personalización de imágenes no está disponible con el esquema aprobado.",
+});
+router.use("/trabajos", personalizacionNoDisponible);
+router.use("/productos/:codigo/fotos", personalizacionNoDisponible);
+router.use("/productos/:codigo/capas", personalizacionNoDisponible);
+router.use("/productos/:codigo/variantes", personalizacionNoDisponible);
 
 module.exports = router;

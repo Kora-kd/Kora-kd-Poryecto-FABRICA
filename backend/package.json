@@ -6,7 +6,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test": "node --test --test-concurrency=1 test/passwordService.test.js test/bcvService.test.js test/catalogo.test.js test/fase1.test.js test/pedidos.test.js test/notas.test.js test/sugerenciasColor.test.js",
+    "test:legado": "node --test --test-concurrency=1 test/personalizacion.test.js",
     "importar-catalogo": "node scripts/importar-catalogo-previo.js",
     "limpiar-medios": "node scripts/limpiar-medios.js"
   },

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Editar producto | Bodyloveu</title>
+  <title>Prenda de catálogo | Bodyloveu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
@@ -13,7 +13,6 @@
   <script src="api/apiClient.js"></script>
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
-  <script src="js/editor-mascaras.js" defer></script>
   <script src="js/admin-producto.js" defer></script>
 </head>
 <body data-role-page="administradora">
@@ -26,150 +25,50 @@
   </header>
 
   <main class="role-page producto-admin" id="producto-admin">
-    <a class="back-link" href="administradora.html">← Volver a los productos</a>
+    <a class="back-link" href="administradora.html">← Volver al catálogo</a>
     <header class="role-heading">
-      <div><h1 id="titulo">Nuevo producto</h1></div>
+      <div><p class="eyebrow">Catálogo aprobado</p><h1 id="titulo">Nueva prenda</h1></div>
       <span class="status-badge status-pending" id="estado">Borrador</span>
     </header>
 
-    <nav class="etapas" aria-label="Etapas del producto">
-      <button type="button" data-etapa="1"><b>1</b> Información</button>
-      <button type="button" data-etapa="2"><b>2</b> Fotos y capas</button>
-      <button type="button" data-etapa="3"><b>3</b> Colores</button>
-      <button type="button" data-etapa="4"><b>4</b> Previsualización</button>
-      <button type="button" data-etapa="5"><b>5</b> Publicación</button>
-    </nav>
-
-    <section data-panel="1" aria-labelledby="t1">
-      <h2 id="t1">Información del producto</h2>
-      <form id="form-info" class="form-info" novalidate>
+    <section class="catalog-form-card" aria-labelledby="form-title">
+      <h2 id="form-title">Información e inventario</h2>
+      <p class="ayuda">El inventario se registra por color y talla única. Las prendas sin fotografía usarán una imagen neutral.</p>
+      <form id="form-prenda" class="form-info" novalidate>
         <label class="ancho">Nombre
           <input name="nombre" maxlength="120" required autocomplete="off">
         </label>
         <label class="ancho">Descripción
-          <textarea name="descripcion" rows="4" maxlength="2000"></textarea>
+          <textarea name="descripcion" rows="4" maxlength="5000"></textarea>
         </label>
         <label>Categoría
-          <input name="categoria" list="categorias" maxlength="60" value="vestidos" required>
-          <datalist id="categorias"><option value="vestidos"><option value="conjuntos"><option value="faldas"><option value="blusas"><option value="pantalones"></datalist>
+          <select name="id_categoria" required></select>
         </label>
-        <label>Tallas
-          <input name="tallas" value="Única" aria-describedby="ayuda-tallas" required>
-          <small id="ayuda-tallas">Separadas por comas. Por ejemplo: S, M, L.</small>
+        <label>Cantidad mínima al mayor
+          <input name="minimo_mayor_n" type="number" min="1" step="1" value="6" required>
         </label>
         <label>Precio al detal (USD)
-          <input name="precio_detal" type="number" min="0" step="0.01" inputmode="decimal">
+          <input name="precio_detal_usd" type="number" min="0" step="0.01" inputmode="decimal" required>
         </label>
-        <label>Precio al mayor (USD, opcional)
-          <input name="precio_mayor" type="number" min="0" step="0.01" inputmode="decimal">
+        <label>Precio al mayor (USD)
+          <input name="precio_mayor_usd" type="number" min="0" step="0.01" inputmode="decimal" required>
         </label>
+        <fieldset class="color-stock-fieldset ancho">
+          <legend>Colores y existencias</legend>
+          <div class="catalog-color-options" id="color-options" aria-live="polite">
+            <p class="empty-state">Cargando colores…</p>
+          </div>
+        </fieldset>
         <label class="casilla ancho">
-          <input name="permite_encargo" type="checkbox"> Aceptar pedidos por encargo cuando no haya existencias
+          <input name="activa" type="checkbox"> Publicar en el catálogo al guardar
         </label>
-        <p class="ancho ayuda">Las existencias de cada talla se cargan en la etapa 5, cuando ya existan las variantes de color.</p>
-        <div class="acciones ancho"><button class="button button-primary" type="submit">Guardar y continuar</button></div>
+        <p class="form-error ancho" id="form-error" role="alert" hidden></p>
+        <div class="acciones ancho">
+          <button class="button button-primary" type="submit">Guardar prenda</button>
+          <a class="button button-outline" href="administradora.html">Cancelar</a>
+        </div>
       </form>
     </section>
-
-    <section data-panel="2" aria-labelledby="t2" hidden>
-      <h2 id="t2">Fotos y capas</h2>
-      <div class="fotos">
-        <label class="soltar" id="soltar">
-          <input type="file" id="archivos" accept="image/jpeg,image/png,image/webp" multiple>
-          <strong>Agregar fotos</strong>
-          <span>Arrástralas aquí o elígelas. JPG, PNG o WebP.</span>
-        </label>
-        <div class="tira" id="tira"></div>
-      </div>
-      <ul class="subidas" id="subidas" aria-live="polite"></ul>
-
-      <div class="taller" id="taller" hidden>
-        <div class="mesa">
-          <div class="herramientas" id="herramientas" role="toolbar" aria-label="Herramientas de máscara">
-            <fieldset><legend>Dibujar</legend>
-              <button type="button" data-herramienta="pincel">Pincel</button>
-              <button type="button" data-herramienta="borrador">Borrador</button>
-              <button type="button" data-herramienta="poligono">Polígono</button>
-              <button type="button" data-herramienta="poligono-quitar">Quitar polígono</button>
-              <button type="button" class="destacado" data-accion="cerrar-poligono" id="cerrar-poligono" disabled>Cerrar polígono</button>
-              <button type="button" data-herramienta="mover">Mover</button>
-            </fieldset>
-            <fieldset><legend>Selección asistida</legend>
-              <button type="button" data-herramienta="punto">Punto dentro</button>
-              <button type="button" data-herramienta="punto-fuera">Punto fuera</button>
-              <button type="button" data-herramienta="caja">Caja</button>
-              <button type="button" class="destacado" data-accion="detectar-seleccion" id="detectar-seleccion" disabled>Detectar</button>
-              <button type="button" data-accion="detectar-todo" id="detectar-todo">Detectar todo</button>
-            </fieldset>
-            <fieldset><legend>Historial y vista</legend>
-              <button type="button" data-accion="deshacer" id="deshacer">Deshacer</button>
-              <button type="button" data-accion="rehacer" id="rehacer">Rehacer</button>
-              <button type="button" data-accion="alejar" aria-label="Alejar">−</button>
-              <button type="button" data-accion="ajustar" id="zoom" title="Ajustar a la pantalla">100 %</button>
-              <button type="button" data-accion="acercar" aria-label="Acercar">+</button>
-            </fieldset>
-          </div>
-          <div class="lienzo">
-            <canvas id="editor" tabindex="0" role="application" aria-label="Editor de máscaras. Teclas: corchetes cambian el tamaño del pincel, más y menos el zoom, Control Z deshace."></canvas>
-            <div class="propuesta" id="propuesta" role="group" aria-label="Selección propuesta" hidden>
-              <span>¿Qué hago con la zona celeste?</span>
-              <button type="button" data-accion="propuesta-sumar">Sumar a la capa</button>
-              <button type="button" data-accion="propuesta-restar">Restar</button>
-              <button type="button" data-accion="propuesta-reemplazar">Reemplazar</button>
-              <button type="button" data-accion="propuesta-descartar">Descartar</button>
-            </div>
-            <div class="procesando" id="procesando" role="status" hidden></div>
-          </div>
-          <div class="deslizadores">
-            <label>Tamaño <input type="range" id="tamano" min="2" max="400" value="40"><output id="tamano-valor">40 px</output></label>
-            <label>Intensidad <input type="range" id="intensidad" min="10" max="100" step="5" value="100"><output id="intensidad-valor">100 %</output></label>
-            <label>Opacidad de la máscara <input type="range" id="opacidad" min="0" max="100" value="55"></label>
-            <label class="casilla"><input type="checkbox" id="limites" checked> Ver límites</label>
-          </div>
-          <p class="ayuda">Baja la intensidad para encajes y telas traslúcidas: así se conserva el tono de la piel. Con dos dedos o la rueda del ratón acercas la foto.</p>
-        </div>
-        <aside class="capas" aria-label="Capas">
-          <div id="lista-capas"></div>
-          <form id="nueva-capa" class="nueva-capa">
-            <input name="nombre" placeholder="Mangas, encaje, cinturón…" aria-label="Nombre de la nueva capa" maxlength="60" required>
-            <button class="button button-outline" type="submit">Agregar capa</button>
-          </form>
-          <button class="button button-primary button-full" type="button" data-accion="guardar-mascaras" id="guardar-mascaras">Guardar máscaras</button>
-        </aside>
-      </div>
-      <div class="acciones"><button class="button button-primary" type="button" data-ir="3">Continuar a colores</button></div>
-    </section>
-
-    <section data-panel="3" aria-labelledby="t3" hidden>
-      <h2 id="t3">Colores por capa</h2>
-      <div class="colores-admin">
-        <div id="paletas-capa"></div>
-        <aside>
-          <form id="nuevo-color" class="nuevo-color">
-            <h3>Color personalizado</h3>
-            <div class="selector-color">
-              <input type="color" name="selector" value="#C2185B" aria-label="Elegir tono">
-              <input name="hex" value="#C2185B" maxlength="7" aria-label="Código hexadecimal" spellcheck="false" autocomplete="off">
-            </div>
-            <label>Nombre comercial <input name="nombre" maxlength="60" placeholder="Fucsia pasión" required></label>
-            <button class="button button-outline button-full" type="submit">Crear color</button>
-          </form>
-        </aside>
-      </div>
-      <div id="combinaciones"></div>
-    </section>
-
-    <section data-panel="4" aria-labelledby="t4" hidden>
-      <h2 id="t4">Previsualización</h2>
-      <div id="revision"></div>
-    </section>
-
-    <section data-panel="5" aria-labelledby="t5" hidden>
-      <h2 id="t5">Publicación</h2>
-      <div id="publicacion"></div>
-    </section>
   </main>
-
-  <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

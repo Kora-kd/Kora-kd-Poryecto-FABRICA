@@ -109,7 +109,9 @@ if (require.main === module) {
   const server = app.listen(port, () => {
     console.log(`Bodyloveu disponible en http://localhost:${port}`);
   });
-  trabajos.iniciar();
+  trabajos.iniciar().catch(error => {
+    console.error("No se pudo iniciar la cola de imágenes:", error);
+  });
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.once(signal, async () => {
       server.close();

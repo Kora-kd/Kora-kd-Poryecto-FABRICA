@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Panel de asesora | Bodyloveu</title>
+  <title>Gestión de pedidos | Bodyloveu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
-<body data-role-page="asesora">
+<body data-role-page="administrador">
   <header class="site-header">
     <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
       <span class="brand-mark">b</span>
@@ -40,8 +40,8 @@
       <button class="role-tab" type="button" data-role-filter="cancelado">Rechazados / Cancelados</button>
       <button class="role-tab" type="button" data-role-filter="incidencia">Incidencia de stock</button>
     </nav>
-    <section class="role-grid">
-      <p class="empty-state">Inicia sesión como asesora para ver los pedidos.</p>
+    <section class="role-grid" data-orders-panel>
+      <p class="empty-state">Inicia sesión como administración para ver los pedidos.</p>
     </section>
   </main>
 </body>

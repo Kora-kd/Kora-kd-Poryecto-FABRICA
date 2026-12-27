@@ -14,15 +14,15 @@ const COLORES = [
   { id: "beige", nombre: "Beige", hex: "#B5826A" }
 ];
 
-const TONOS_PASTEL_HERO = {
-  negro: "#F1EEF2",
-  vinotinto: "#F2E9ED",
-  rojo: "#FCE8EA",
-  blanco: "#F7F1F5",
-  verde_militar: "#EBF0E9",
-  azul_rey: "#E6EEFC",
-  marron: "#F3ECE7",
-  beige: "#F5EFE9"
+const TEMAS_HERO = {
+  negro: { bg: "#E6E1DF", archTop: "#F6F3F2", archBottom: "#D7D0CD" },
+  vinotinto: { bg: "#EAD5DC", archTop: "#F6EBEE", archBottom: "#DCBCC7" },
+  rojo: { bg: "#F2D4D8", archTop: "#FAECEE", archBottom: "#E6BCC2" },
+  blanco: { bg: "#EDE9E4", archTop: "#FFFFFF", archBottom: "#DDD6CE" },
+  verde_militar: { bg: "#D5E5DE", archTop: "#EAF3EF", archBottom: "#BCD5CA" },
+  azul_rey: { bg: "#D4DFF0", archTop: "#EBF1FA", archBottom: "#BACBE5" },
+  marron: { bg: "#E6D8CE", archTop: "#F5EDE8", archBottom: "#D3BEAF" },
+  beige: { bg: "#EEE0D4", archTop: "#F9F2EC", archBottom: "#DEC8B5" }
 };
 
 const MENSAJES_WHATSAPP = {
@@ -234,8 +234,14 @@ function etiquetaEstadoPedido(estado) {
   return estados[estado] || ["Estado desconocido", "incidencia", "status-warning"];
 }
 
+function contenedorPedidosPanel() {
+  return document.querySelector("[data-orders-panel]")
+    || document.querySelector('[data-role-page="asesora"] .role-grid')
+    || document.querySelector('[data-role-page="administrador"] .role-grid');
+}
+
 function renderPedidosPanel(pedidos) {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor) return;
   const conteos = { pendiente: 0, confirmado: 0, cancelado: 0, incidencia: 0 };
 
@@ -248,12 +254,17 @@ function renderPedidosPanel(pedidos) {
       const items = (Array.isArray(pedido.items) ? pedido.items : []).map(item =>
         `<li>${escaparHtml(item.prenda)} · ${escaparHtml(describirVariante(item.color, item.talla))} · ${Number(item.cantidad)} unidades</li>`
       ).join("");
-      const accion = pedido.estado === "pendiente_pago"
-        ? `<div class="card-actions">
+      let accion = "";
+      if (pedido.estado === "pendiente_pago") {
+        accion = `<div class="card-actions">
              <button class="button button-primary" type="button" data-api-order-status="pagado_confirmado" data-order-id="${escaparHtml(pedido.id)}">Confirmar pago y descontar stock</button>
              <button class="button button-outline" type="button" data-api-order-status="rechazado" data-order-id="${escaparHtml(pedido.id)}">Rechazar pago</button>
-           </div>`
-        : "";
+           </div>`;
+      } else if (pedido.estado === "pagado_confirmado") {
+        accion = pedido.numeroNota
+          ? `<div class="card-actions"><a class="button button-outline" href="nota-entrega.html?numero=${encodeURIComponent(pedido.numeroNota)}">Ver nota ${escaparHtml(pedido.numeroNota)}</a></div>`
+          : `<div class="card-actions"><button class="button button-outline" type="button" data-api-emit-note="${escaparHtml(pedido.id)}">Emitir nota de entrega</button></div>`;
+      }
       return `
         <article class="order-card" data-status="${estadoFiltro}">
           <div class="order-card-head">
@@ -278,8 +289,12 @@ function renderPedidosPanel(pedidos) {
 }
 
 async function cargarPedidosPanel() {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor || !localStorage.getItem(window.API_SESSION_KEY || "bodyloveu_api_token")) return;
+  const sesion = window.authListo ? await window.authListo : null;
+  if (sesion && window.bodyloveuRoles && !window.bodyloveuRoles.coincideRol(sesion.rolBase || sesion.rol, ["administrador", "root"])) {
+    return;
+  }
   try {
     const pedidos = await window.apiClient.getOrders();
     if (!Array.isArray(pedidos)) throw new Error("La API devolvió una lista de pedidos inválida.");
@@ -292,9 +307,24 @@ async function cargarPedidosPanel() {
 }
 
 function configurarAccionesPedidos() {
-  const contenedor = document.querySelector('[data-role-page="asesora"] .role-grid');
+  const contenedor = contenedorPedidosPanel();
   if (!contenedor) return;
   contenedor.addEventListener("click", async evento => {
+    const botonNota = evento.target.closest("[data-api-emit-note]");
+    if (botonNota) {
+      botonNota.disabled = true;
+      try {
+        const nota = await window.apiClient.createDeliveryNote(Number(botonNota.dataset.apiEmitNote));
+        await cargarPedidosPanel();
+        mostrarAviso(`Nota de entrega ${nota.numero} emitida.`);
+      } catch (error) {
+        console.error("No se pudo emitir la nota de entrega:", error);
+        botonNota.disabled = false;
+        mostrarAviso(error.message || "No se pudo emitir la nota de entrega.");
+      }
+      return;
+    }
+
     const boton = evento.target.closest("[data-api-order-status]");
     if (!boton) return;
     boton.disabled = true;
@@ -320,11 +350,20 @@ function cambiarImagenConTransicion(imagen, ruta) {
   }, 100);
 }
 
-/** Fondo pastel de la portada: el tono elegido a mano o una mezcla clara del color. */
-function tonoPastel(variante) {
-  if (TONOS_PASTEL_HERO[variante.color]) return TONOS_PASTEL_HERO[variante.color];
-  const canal = desde => Math.round(255 - (255 - Number.parseInt(variante.hex.slice(desde, desde + 2), 16)) * 0.1);
-  return `rgb(${canal(1)}, ${canal(3)}, ${canal(5)})`;
+function temaPastelHero(variante) {
+  const definido = TEMAS_HERO[variante.color];
+  if (definido) return definido;
+
+  const hex = /^#[0-9a-f]{6}$/i.test(variante.hex || "") ? variante.hex : "#B90F0F";
+  const mezclar = intensidad => `#${[1, 3, 5].map(inicio => {
+    const canal = Number.parseInt(hex.slice(inicio, inicio + 2), 16);
+    return Math.round(255 - (255 - canal) * intensidad).toString(16).padStart(2, "0");
+  }).join("")}`;
+  return {
+    bg: mezclar(0.18),
+    archTop: mezclar(0.05),
+    archBottom: mezclar(0.28)
+  };
 }
 
 function configurarHeroDestacado() {
@@ -336,9 +375,13 @@ function configurarHeroDestacado() {
   const swatches = hero.querySelector("[data-hero-swatches]");
   const imagen = hero.querySelector("[data-hero-image]");
   const comprables = variantes.map(variante => disponibilidad(prenda, variante).comprable);
-  // Si la portada escrita en el HTML es de esta prenda, se respeta su color.
-  let actual = variantes.findIndex(v => v.imagen === imagen.getAttribute("src"));
-  if (actual < 0) actual = Math.max(0, variantes.findIndex(v => v.color === varianteInicial(prenda).color && v.id === varianteInicial(prenda).id));
+  const heroSection = hero.closest(".hero-featured");
+  let actual = variantes.findIndex(variante => variante.color === imagen.dataset.heroColor);
+  if (actual < 0) actual = variantes.findIndex(variante => variante.imagen === imagen.getAttribute("src"));
+  if (actual < 0) {
+    const inicial = varianteInicial(prenda);
+    actual = Math.max(0, variantes.findIndex(variante => variante.color === inicial.color && variante.id === inicial.id));
+  }
 
   hero.querySelector(".hero-product-controls").setAttribute("aria-label", `Colores de ${prenda.nombre}`);
   document.querySelector("[data-hero-price]").textContent = `$${Number(prenda.precioDetal).toFixed(2)} USD`;
@@ -352,14 +395,35 @@ function configurarHeroDestacado() {
   function seleccionar(indice) {
     actual = indice;
     const variante = variantes[indice];
-    const stock = existenciasDe(variante);
-    imagen.src = urlImagen(variante.imagen);
+    const rutaOriginal = urlImagen(variante.imagen);
+    const rutaFuente = String(variante.imagen || "").replace(/\\/g, "/");
+    const archivo = rutaFuente.split("/").pop();
+    const esHeroLocal = prenda.id === "vestido_003"
+      && rutaFuente.includes("/colores/")
+      && /^vestido-003-[a-z0-9-]+\.png$/i.test(archivo);
+    const rutaHero = esHeroLocal ? `img/hero/${archivo}` : rutaOriginal;
+    const rutasFallback = [...new Set([
+      rutaOriginal !== rutaHero ? rutaOriginal : null,
+      prenda.id === "vestido_003" && rutaHero !== "img/hero/vestido-003-rojo.png"
+        ? "img/hero/vestido-003-rojo.png"
+        : null
+    ].filter(Boolean))];
+    let indiceFallback = 0;
+    imagen.onerror = () => {
+      if (indiceFallback >= rutasFallback.length) {
+        imagen.onerror = null;
+        return;
+      }
+      imagen.src = rutasFallback[indiceFallback];
+      indiceFallback += 1;
+    };
+    imagen.dataset.heroColor = variante.color;
+    imagen.src = rutaHero;
     imagen.alt = `${prenda.nombre} en color ${variante.nombre}`;
-    hero.style.setProperty("--hero-tone", tonoPastel(variante));
-    hero.querySelector("[data-hero-color-name]").textContent = variante.nombre;
-    hero.querySelector("[data-hero-color-stock]").textContent = stock === null
-      ? "Stock: no disponible"
-      : stock > 0 ? `Stock: ${stock}` : disponibilidad(prenda, variante).texto;
+    const tema = temaPastelHero(variante);
+    heroSection.style.setProperty("--hero-bg", tema.bg);
+    heroSection.style.setProperty("--hero-arch-top", tema.archTop);
+    heroSection.style.setProperty("--hero-arch-bottom", tema.archBottom);
     swatches.querySelectorAll("[data-hero-color]").forEach((boton, i) => boton.setAttribute("aria-pressed", String(i === indice)));
   }
 
@@ -418,10 +482,18 @@ function agregarAlCarrito(prenda, variante, talla) {
     mostrarAviso(`Solo hay ${maximo} en existencia de ${prenda.nombre} en ${variante.nombre}.`);
     return;
   }
-  if (existente) Object.assign(existente, { cantidad: existente.cantidad + 1, maximo });
-  else carrito.push({
+  if (existente) {
+    Object.assign(existente, {
+      cantidad: existente.cantidad + 1,
+      maximo,
+      idPrendaColor: variante.id_prenda_color ?? existente.idPrendaColor ?? null,
+      minimoMayorN: Number(prenda.minimoMayorN ?? prenda.minimo_mayor_n ?? existente.minimoMayorN ?? 6),
+      precioMayor: Number(prenda.precioMayor ?? prenda.precio_mayor ?? existente.precioMayor ?? prenda.precioDetal),
+    });
+  } else carrito.push({
     clave,
     prendaId: prenda.id,
+    idPrendaColor: variante.id_prenda_color ?? null,
     varianteId: variante.id,
     talla,
     nombre: prenda.nombre,
@@ -429,6 +501,8 @@ function agregarAlCarrito(prenda, variante, talla) {
     colorNombre: variante.nombre,
     imagen: variante.miniatura || variante.imagen,
     precio: Number(prenda.precioDetal),
+    precioMayor: Number(prenda.precioMayor ?? prenda.precio_mayor ?? prenda.precioDetal),
+    minimoMayorN: Number(prenda.minimoMayorN ?? prenda.minimo_mayor_n ?? 6),
     maximo,
     cantidad: 1
   });
@@ -510,11 +584,24 @@ function renderizarCarrito() {
 function actualizarModalidadMayor(carrito) {
   const indicador = document.querySelector("[data-wholesale-banner]");
   if (!indicador) return;
-  const cantidad = carrito.reduce((total, item) => total + item.cantidad, 0);
-  indicador.querySelector("span").textContent = cantidad >= 6 ? "Preparado para Mayor" : "Modalidad Detal";
-  indicador.querySelector("small").textContent = cantidad >= 6
-    ? "Se requiere confirmar la regla mayorista abierta [PENDIENTE-02]."
-    : "La modalidad Mayor se prepara con un mínimo editable de 6 unidades.";
+  const porPrenda = new Map();
+  for (const item of carrito) {
+    const actual = porPrenda.get(item.prendaId) || {
+      unidades: 0,
+      minimo: Number(item.minimoMayorN) || 6,
+    };
+    actual.unidades += Number(item.cantidad || 0);
+    const prendaCatalogo = catalogoActual.find(p => p.id === item.prendaId);
+    if (prendaCatalogo?.minimoMayorN) actual.minimo = Number(prendaCatalogo.minimoMayorN);
+    porPrenda.set(item.prendaId, actual);
+  }
+  const grupos = [...porPrenda.values()];
+  const aplicaMayor = grupos.some(grupo => grupo.unidades >= grupo.minimo);
+  const minimoReferencia = grupos.length ? Math.min(...grupos.map(grupo => grupo.minimo)) : 6;
+  indicador.querySelector("span").textContent = aplicaMayor ? "Modalidad Mayor aplicada" : "Modalidad Detal";
+  indicador.querySelector("small").textContent = aplicaMayor
+    ? "Alcanzaste el mínimo mayorista por prenda configurado en el catálogo."
+    : `El precio mayorista se activa automáticamente al alcanzar el mínimo por prenda (desde ${minimoReferencia} unidades).`;
 }
 
 function cambiarCantidad(clave, cambio) {
@@ -631,11 +718,12 @@ async function crearPedidoWhatsApp() {
   if (token && window.apiClient) {
     try {
       const resultado = await window.apiClient.createOrder({
-        items: carrito.map(item => (item.varianteId
-          ? { variante: item.varianteId, talla: item.talla, cantidad: item.cantidad }
+        items: carrito.map(item => (item.idPrendaColor
+          ? { id_prenda_color: item.idPrendaColor, cantidad: item.cantidad }
           : { prenda: item.prendaId, color: item.colorId, cantidad: item.cantidad })),
         entrega,
         metodo_pago: pago.toLowerCase().includes("binance") ? "binance" : "pago_movil",
+        referencia_pago: referencia.value,
         referencia_ultimos4: referencia.value,
       });
       clearCart();

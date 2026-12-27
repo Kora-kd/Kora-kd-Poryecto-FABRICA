@@ -1,6 +1,6 @@
 # Guía de Estilos y Tokens — Bodyloveu
 
-Tokens extraídos de `BodyLoveU.Frontend/assets/css/styles.css` y la paleta oficial de telas en `BodyLoveU.Frontend/assets/ts/app.ts` / `assets/js/app.js`.
+Tokens extraídos del archivo histórico `aislada/BodyLoveU.Frontend/assets/css/styles.css` y de los datos de prendas en `aislada/BodyLoveU.Frontend/assets/data/prendas.js`.
 
 ## Paleta de marca y UI (`:root`)
 

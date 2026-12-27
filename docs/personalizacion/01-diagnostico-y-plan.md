@@ -9,7 +9,7 @@ Auditoría hecha sobre el commit `6143471` de `main`. Todo lo que sigue se compr
 | Backend vigente | `backend/`: Node ≥ 18, Express 4, `pg`, CommonJS. Sin pruebas ni carga de archivos. |
 | Frontend vigente | `frontend/`: HTML, CSS y JavaScript sin framework ni compilación. |
 | Base de datos | PostgreSQL con nueve scripts numerados en `database/`. No hay herramienta de migraciones. |
-| Copias antiguas | `BodyLoveU.Backend`, `BodyLoveU.Database` y `BodyLoveU.Frontend` no las usa `backend/app.js`. No se tocan. |
+| Copias antiguas | `aislada/BodyLoveU.Backend`, `aislada/BodyLoveU.Database` y `aislada/BodyLoveU.Frontend` se conservan como archivo histórico; no las usa el stack canónico iniciado desde `backend/app.js`. |
 | `docs/database/` | Describe otro modelo, en inglés, que no es el que consulta la API. No se tocó. |
 | Docker | El proyecto no lo utiliza. |
 | Panel administrativo | `administradora.html` es una maqueta: lista fija de 8 vestidos y botones que solo muestran un aviso. |

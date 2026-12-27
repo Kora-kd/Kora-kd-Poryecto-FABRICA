@@ -5,11 +5,19 @@ const { authenticate, authorizeRoles } = require("../middlewares/authRol");
 const router = express.Router();
 
 router.use(authenticate);
-router.get("/", pedidoController.listOrders);
-router.post("/", authorizeRoles("cliente"), pedidoController.createOrder);
+router.get(
+  "/",
+  authorizeRoles("usuario_normal", "administrador", "root"),
+  pedidoController.listOrders,
+);
+router.post(
+  "/",
+  authorizeRoles("usuario_normal"),
+  pedidoController.createOrder,
+);
 router.patch(
   "/:id/estado",
-  authorizeRoles("asesora", "administradora", "superadministrador"),
+  authorizeRoles("administrador", "root"),
   pedidoController.changeOrderStatus,
 );
 

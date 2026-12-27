@@ -1,43 +1,112 @@
 # Bodyloveu
 
-Tienda de vestidos con catálogo, cuentas y pedidos, y un panel donde la administradora sube fotos, marca las partes de la prenda, elige colores y publica las variantes sin ayuda técnica.
+Tienda virtual de vestidos con catálogo, gestión de inventario por `Prenda + Color` (talla única), carrito con regla mayorista editable (`minimo_mayor_n`), tasa BCV automática, pedidos, pagos, notas de entrega, consultas/sugerencias de color y bitácora de auditoría sobre **`bodyloveu_db` (PostgreSQL 19)**.
 
-## Estructura
+---
 
-- `frontend/`: páginas HTML, estilos en `css/`, scripts y datos locales en `js/`, cliente REST en `api/`, imágenes en `img/` y máscaras en `mascaras/`.
-- `backend/`: API REST Node.js/Express y configuración de PostgreSQL.
-- `database/`: diez archivos SQL numerados, uno por módulo, y su script de reversión.
-- `procesador/`: servicio interno en Python que prepara fotos, detecta regiones y colorea la tela.
-- `storage/`: fotos y variantes generadas. No se sube a git; inclúyela en las copias de seguridad.
-- `assets-raw/`: fuentes, máscaras y herramienta para regenerar recortes y variantes de color.
-- `docs/` y `Maquetado/`: documentación, revisiones y referencias visuales del proyecto.
+## Arquitectura monorepo
 
-Los vestidos nuevos se crean desde el panel. La herramienta anterior sigue disponible para los del catálogo original: para regenerar uno, usa los modos individuales disponibles `--vestido-001` a `--vestido-004`, por ejemplo `python assets-raw\tools\generar_colores.py --vestido-004`.
+El repositorio opera como monorepo con backend y frontend integrados bajo el mismo origen (`http://localhost:3000`), más servicios auxiliares aislados:
 
-## Ejecución
+| Directorio / Servicio | Rol en el sistema | Puerto / Estado |
+|---|---|---|
+| `backend/` | API REST en Node.js + Express (`backend/app.js`) conectada a `bodyloveu_db` (`pg`). Sirve también los archivos estáticos de `frontend/`. | `:3000` (activo) |
+| `frontend/` | Aplicación web MPA (HTML, CSS en `css/`, lógica en `js/`, cliente REST en `api/apiClient.js`, medios en `img/`). | Servido por `backend/` en `:3000` |
+| `database/` | Esquema canónico [`database/bodyloveu_db_canonico.sql`](database/bodyloveu_db_canonico.sql) (25 tablas de dominio `INT IDENTITY` + 4 tablas territoriales preservadas: `estados`, `municipios`, `parroquias`, `ciudades`). Los scripts `01`–`10` se conservan marcados como **legados** en [`database/README.md`](database/README.md). | Esquema oficial `bodyloveu_db` |
+| `APIBs` *(externo)* | Servicio `rapanuti/APIBs` para consulta oficial de tasa USD/VES del BCV. | `:8000` (externo; con respaldo automático en BD) |
+| `procesador/` | Servicio interno en Python (FastAPI) para personalización fotográfica heredada. Se mantiene intacto e independiente del catálogo aprobado. | `:8090` (opcional / heredado) |
+| `aislada/` | Copias archivadas de carpetas heredadas (`BodyLoveU.*`); no se importan ni ejecutan. | Archivado |
+| `storage/`, `assets-raw/`, `docs/`, `Maquetado/` | Medios locales no versionados, recursos gráficos y documentación de apoyo. | Soporte |
 
-Configura `backend/.env` a partir de `backend/.env.example`, instala dependencias dentro de `backend/` con `npm install` y ejecuta `npm start`. Usa `http://localhost:3000`; el servidor entrega el frontend y la API bajo el mismo origen.
+---
 
-Antes de iniciar la aplicación, ejecuta en PostgreSQL los archivos `database/01_modulo_seguridad.sql` a `database/10_modulo_personalizacion.sql`, en orden. Si usas Live Server (puerto 5500) o sirves el frontend por separado (puerto 8000), mantén la API ejecutándose en el puerto 3000; el cliente la detecta y esos orígenes están permitidos por defecto en CORS. Para producción con API en otro origen, configura `window.BODYLOVEU_API_BASE_URL` antes de cargar `api/apiClient.js` o añade el meta `api-base-url` con la URL completa de la API.
+## Roles canónicos y alias de interfaz (UI)
 
-El panel `frontend/cliente.html` consulta el historial autenticado y enlaza las notas disponibles en `frontend/nota-entrega.html`. La simulación local sigue identificada como ficticia y no se presenta como información de producción.
+El esquema aprobado `bodyloveu_db` define **4 roles canónicos** en la tabla `roles`. Para no romper rutas ni vistas HTML existentes, tanto el backend (`backend/services/roleService.js`) como el frontend (`frontend/js/auth.js`, `window.bodyloveuRoles`) normalizan bidireccionalmente los roles canónicos y sus alias históricos:
 
-Las sugerencias se envían desde el carrusel de `frontend/index.html`; el servidor limita cada cuenta a una sugerencia por vestido cada 30 días. `frontend/administradora.html` y `frontend/super-administrador.html` incluyen la bandeja de gestión, y el cliente puede consultar su historial en `frontend/cliente.html`. La simulación persiste sus sugerencias en `localStorage` por identificador de usuario.
+| Rol canónico (`bodyloveu_db`) | Nivel | Alias en UI / legado | Vista(s) principal(es) | Alcance funcional |
+|---|---|---|---|---|
+| `root` | 1 | `superadministrador` | `super-administrador.html` (acceso total a todos los paneles) | Control total, tasa BCV, bitácora (`GET /api/bitacora`), pedidos, notas y bandeja completa de sugerencias. |
+| `administrador` | 2 | `administradora` *(y gestión en `asesora.html`)* | `administradora.html`, `admin-producto.html`, `asesora.html` | Catálogo, precios detal/mayor (`minimo_mayor_n`), confirmación de pagos, descuento de stock, notas de entrega y respuesta a sugerencias. |
+| `almacenista` | 3 | `almacenista` | `index.html` (inventario `Prenda + Color`) | Gestión de inventario por `Prenda + Color` y envío/consulta de sus propias sugerencias de color. |
+| `usuario_normal` | 4 | `cliente` | `index.html`, `producto.html`, `carrito.html`, `cliente.html`, `nota-entrega.html` | Registro/perfil, carrito, pedidos propios, consulta de sus notas de entrega y envío de sugerencias de color. |
 
-## Personalización de prendas
+> **Nota sobre rutas conservadas:** `asesora.html` mantiene su nombre de archivo para compatibilidad de enlaces, pero está etiquetada como **Gestión de pedidos** y autorizada para `administrador` y `root` (el rol `asesora` no existe en `bodyloveu_db`).
 
-Para subir fotos y generar colores, inicia además el procesador (`procesador/iniciar.py`). Si está apagado, la tienda sigue funcionando.
+---
+
+## Reglas técnicas clave (validadas contra `bodyloveu_db`)
+
+- **Tasa BCV automática (`backend/services/bcvService.js`):**
+  1. Consulta `GET http://127.0.0.1:8000/api/v1/rate` (`APIBS_URL`, timeout configurable vía `APIBS_TIMEOUT_MS`).
+  2. Si `APIBs` responde con una tasa válida (`rate > 0` y `effective_date`), la persiste automáticamente de forma idempotente en `tasas_cambio_bcv` (`activa = TRUE`).
+  3. Si `APIBs` no está disponible, utiliza automáticamente el último registro válido de `tasas_cambio_bcv` (`obsoleta: true`).
+  4. **Prohibido el ajuste manual** de la tasa desde UI o API.
+- **Autenticación y contraseñas:** Triple MD5 sin sal (`MD5(MD5(MD5(password)))`, `usuarios.contrasena_hash CHAR(32)`) encapsulado en `backend/services/passwordService.js`. Los tokens Bearer opacos se gestionan en memoria (`backend/services/sessionService.js`), ya que `bodyloveu_db` no define tabla de sesiones.
+- **Catálogo e inventario:** Talla única, stock por `prenda_colores` (`Prenda + Color`), `precio_mayor_usd <= precio_detal_usd` y mínimo mayorista editable (`prendas.minimo_mayor_n`).
+- **Módulos validados contra `bodyloveu_db`:** Auth/perfil, ubicación territorial (`estados`, `municipios`, `parroquias`, `ciudades`), tasa BCV, catálogo/inventario, pedidos + `transacciones` + `movimientos_inventario`, `nota_entrega` (+ detalles, pagos y auditoría), `consultas_clientes` (sugerencias de color) y `bitacora_sistema`.
+
+---
+
+## Arranque
+
+1. **Configurar variables de entorno:**
+   - Copia `backend/.env.example` a `backend/.env` (no se versiona en Git).
+   - Apunta `DATABASE_URL` a la base aprobada `bodyloveu_db` en PostgreSQL 19.
+   - Mantén `PORT=3000` y `APIBS_URL=http://127.0.0.1:8000`.
+   - **No ejecutes** los scripts legados `database/01_*.sql` a `database/10_*.sql` sobre `bodyloveu_db` (usa `database/bodyloveu_db_canonico.sql` como referencia oficial).
+
+2. **Instalar dependencias e iniciar backend + frontend:**
+   ```bash
+   cd backend
+   npm install
+   npm start
+   ```
+   Abre `http://localhost:3000`. El backend entrega el frontend y la API bajo el mismo origen.
+
+3. **Servicios auxiliares (opcionales según necesidad):**
+   - **APIBs (`:8000`):** si está activo en `http://127.0.0.1:8000`, `GET /api/tasa/bcv` sincroniza en tiempo real y actualiza `tasas_cambio_bcv`; si está detenido, el sistema opera con el respaldo automático en BD.
+   - **Procesador de imágenes heredado (`:8090`):** solo necesario para el módulo legado de personalización fotográfica (`python procesador/iniciar.py`).
+
+---
+
+## Pruebas
+
+### Suite activa (`bodyloveu_db`)
+Desde `backend/`:
+```bash
+npm test
+```
+Ejecuta de forma secuencial (`--test-concurrency=1`) las pruebas alineadas a `bodyloveu_db`:
+- `test/passwordService.test.js`
+- `test/bcvService.test.js`
+- `test/catalogo.test.js`
+- `test/fase1.test.js`
+- `test/pedidos.test.js`
+- `test/notas.test.js`
+- `test/sugerenciasColor.test.js`
+
+### Suite legada (personalización fotográfica)
+Desde `backend/`:
+```bash
+npm run test:legado
+```
+Ejecuta únicamente `test/personalizacion.test.js` (dependiente del esquema heredado de `database/10_modulo_personalizacion.sql`).
+
+### Pruebas del procesador de imágenes (`procesador/`)
+Desde `procesador/` (usando su entorno virtual `.venv`):
+```bash
+.venv\Scripts\pytest
+```
+
+---
+
+## Personalización heredada
+
+La documentación del módulo anterior de personalización de fotografías se conserva en `docs/personalizacion/`:
 
 - [Diagnóstico y plan](docs/personalizacion/01-diagnostico-y-plan.md)
 - [Instalación, despliegue y reversión](docs/personalizacion/02-instalacion-y-reversion.md)
 - [API](docs/personalizacion/03-api.md)
 - [Manual de la administradora](docs/personalizacion/04-manual-administradora.md)
 - [Verificación y limitaciones](docs/personalizacion/05-verificacion-y-limitaciones.md)
-
-## Datos de demostración
-
-El catálogo, el registro, el inicio/cierre de sesión, la edición de perfil y los pedidos autenticados usan la API. El cliente conserva el token de sesión en `localStorage`; los datos sensibles de credenciales se validan y almacenan en PostgreSQL.
-
-Los puntos `[PENDIENTE-01]` a `[PENDIENTE-05]` permanecen visibles como pendientes y no contienen datos inventados.
-
-La autenticación actual conserva sesiones mediante tokens Bearer y `pgcrypto`. La migración a Argon2id, cookies HttpOnly y protección CSRF indicada en la propuesta arquitectónica no forma parte de este ajuste.
