@@ -43,6 +43,7 @@
           <span>Subtotal</span>
           <strong class="price" data-cart-total>$0,00</strong>
         </div>
+        <p class="fine-print" data-cart-total-bs hidden></p>
         <fieldset class="delivery-options">
           <legend>Entrega nacional</legend>
           <label class="delivery-option"><input type="radio" name="entrega" value="MRW nacional" checked><span><strong>MRW nacional</strong><small>Pago a destino</small></span></label>
@@ -50,14 +51,42 @@
           <label class="delivery-option"><input type="radio" name="entrega" value="Delivery"><span><strong>Delivery</strong><small>Pago a destino</small></span></label>
           <label class="delivery-option"><input type="radio" name="entrega" value="Retiro"><span><strong>Retiro en tienda física</strong><small>Coordinar horario</small></span></label>
         </fieldset>
+        <fieldset class="delivery-options" data-delivery-address>
+          <legend>Dirección de entrega</legend>
+          <label class="account-form" for="envio-estado">Estado</label>
+          <select class="reference-input" id="envio-estado" name="id_estado">
+            <option value="">Selecciona un estado</option>
+          </select>
+          <label class="account-form" for="envio-municipio">Municipio</label>
+          <select class="reference-input" id="envio-municipio" name="id_municipio" disabled>
+            <option value="">Selecciona un municipio</option>
+          </select>
+          <label class="account-form" for="envio-parroquia">Parroquia</label>
+          <select class="reference-input" id="envio-parroquia" name="id_parroquia" disabled>
+            <option value="">Selecciona una parroquia</option>
+          </select>
+          <label class="account-form" for="envio-ciudad">Ciudad</label>
+          <select class="reference-input" id="envio-ciudad" name="id_ciudad" disabled>
+            <option value="">Selecciona una ciudad</option>
+          </select>
+          <label class="account-form" for="envio-detalle">Dirección detallada</label>
+          <input class="reference-input" id="envio-detalle" name="direccion_detalle" minlength="5" maxlength="255" placeholder="Ej. Av. Lara, Res. Las Flores, piso 2">
+          <label class="account-form" for="envio-referencia">Punto de referencia (opcional)</label>
+          <input class="reference-input" id="envio-referencia" name="direccion_referencia" maxlength="255" placeholder="Ej. Frente a la plaza">
+        </fieldset>
         <fieldset class="payment-options">
           <legend>Método de pago</legend>
           <label class="delivery-option"><input type="radio" name="pago" value="Pago Movil" checked><span><strong>Pago Móvil</strong><small>Monto y datos verificados por administración</small></span></label>
-          <label class="delivery-option"><input type="radio" name="pago" value="Binance"><span><strong>Binance</strong><small>Verificación mediante referencia de pago</small></span></label>
+          <label class="delivery-option"><input type="radio" name="pago" value="Binance"><span><strong>Binance</strong><small>Verificación mediante correo y referencia de pago</small></span></label>
         </fieldset>
-        <label class="account-form" for="referencia">Últimos 4 dígitos de referencia</label>
-        <input class="reference-input" id="referencia" name="referencia" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000">
+        <div data-binance-fields hidden>
+          <label class="account-form" for="correo-binance">Correo de cuenta Binance</label>
+          <input class="reference-input" id="correo-binance" name="correo_binance" type="email" maxlength="120" autocomplete="email" placeholder="tu-correo@ejemplo.com">
+        </div>
+        <label class="account-form" for="referencia" data-reference-label>Últimos 4 dígitos de referencia</label>
+        <input class="reference-input" id="referencia" name="referencia" inputmode="numeric" minlength="4" maxlength="100" placeholder="0000">
         <button class="button button-primary button-full" type="button" data-checkout-whatsapp>Continuar a WhatsApp</button>
+        <div class="fine-print" data-checkout-confirmation hidden aria-live="polite"></div>
         <p class="fine-print">El pago y el envío se coordinan directamente con nuestro equipo.</p>
         <p class="stock-note">El pedido nace en <strong>Pendiente de pago</strong>. El stock se descuenta únicamente cuando administración confirme el pago.</p>
       </aside>

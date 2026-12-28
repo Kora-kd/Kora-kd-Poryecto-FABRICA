@@ -4,6 +4,10 @@ async function listar(req, res) {
   return res.json(await catalogo.list());
 }
 
+async function inventario(req, res) {
+  return res.json(await catalogo.list({ includeInactive: true }));
+}
+
 async function obtener(req, res) {
   return res.json(await catalogo.get(req.params.codigo));
 }
@@ -36,4 +40,4 @@ function vista(req, res) {
   });
 }
 
-module.exports = { listar, obtener, opciones, crear, actualizar, ajustarStock, vista };
+module.exports = { listar, inventario, obtener, opciones, crear, actualizar, ajustarStock, vista };

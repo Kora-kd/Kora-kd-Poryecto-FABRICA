@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario Prenda + Color | Bodyloveu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/datos.js"></script>
+  <script src="api/apiClient.js"></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/almacenista.js" defer></script>
+</head>
+<body data-role-page="almacenista,administrador">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Bodyloveu, inicio">
+      <span class="brand-mark">b</span>
+      <span class="brand-name">bodylove<span>u</span><small>♥</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
+  </header>
+  <main class="role-page">
+    <header class="role-heading">
+      <div>
+        <p class="eyebrow">Almacén · Talla única</p>
+        <h1>Control de inventario (Prenda + Color)</h1>
+      </div>
+      <nav class="quick-links">
+        <a class="button button-outline" href="index.html">Ver catálogo</a>
+      </nav>
+    </header>
+
+    <section class="role-metrics" aria-label="Resumen de inventario">
+      <article><span>Prendas</span><strong data-inv-metric-garments>—</strong><small>Registradas</small></article>
+      <article><span>Variantes</span><strong data-inv-metric-variants>—</strong><small>Prenda + Color</small></article>
+      <article><span>Stock bajo (≤ 3)</span><strong data-inv-metric-low>—</strong><small>Variantes</small></article>
+      <article><span>Agotadas (0)</span><strong data-inv-metric-zero>—</strong><small>Variantes</small></article>
+    </section>
+
+    <section class="admin-table-card">
+      <div class="role-section-head">
+        <div>
+          <p class="eyebrow">Existencias en tiempo real</p>
+          <h2>Ajuste de stock por color</h2>
+        </div>
+        <div class="audit-filters">
+          <input type="search" placeholder="Buscar prenda o color" aria-label="Buscar prenda o color" data-inv-search>
+          <select class="color-select" aria-label="Filtrar por disponibilidad" data-inv-filter>
+            <option value="todos">Todas las variantes</option>
+            <option value="bajo">Stock bajo (1–3)</option>
+            <option value="agotado">Agotadas (0)</option>
+          </select>
+        </div>
+      </div>
+      <p class="fine-print" data-inv-status role="status" aria-live="polite"></p>
+      <div class="responsive-table" data-inv-table>
+        <div class="table-row table-head">
+          <strong>Prenda / Color</strong>
+          <strong>Stock y motivo</strong>
+          <strong>Acción</strong>
+        </div>
+        <p class="empty-state">Cargando inventario…</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
