@@ -18,7 +18,7 @@ const ALIAS_APLICACION = {
 const RUTAS_POR_ROL = {
   usuario_normal: "cliente.html",
   cliente: "cliente.html",
-  almacenista: "index.html",
+  almacenista: "almacenista.html",
   administrador: "administradora.html",
   administradora: "administradora.html",
   asesora: "asesora.html",
@@ -116,7 +116,7 @@ function actualizarCabecera(sesion) {
     ? '<a class="header-link" href="#catalogo">Catálogo</a>'
     : '<a class="header-link" href="index.html">Inicio</a>';
   const panel = sesion ? RUTAS_POR_ROL[rolCanonico] || RUTAS_POR_ROL[sesion.rol] : "";
-  const panelLink = panel && !["usuario_normal", "almacenista"].includes(rolCanonico)
+  const panelLink = panel && rolCanonico !== "usuario_normal"
     ? `<a class="header-link" href="${panel}">Mi panel</a>`
     : "";
   const cartCount = document.querySelector("[data-cart-count]")?.textContent || "0";

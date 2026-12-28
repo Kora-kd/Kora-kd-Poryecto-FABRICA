@@ -1,5 +1,8 @@
-const WHATSAPP_ASESORA = "584145550192";
+const WHATSAPP_ASESORA = "584122567740";
 const CLAVE_CARRITO = "bodyloveu_carrito";
+const PATRON_REFERENCIA_PAGO = /^[A-Za-z0-9._\-\s]{4,100}$/;
+const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+let tasaBcvCarrito = null;
 let catalogoActual = typeof PRENDAS === "undefined" ? [] : PRENDAS;
 
 // Solo para el catálogo de respaldo: con la API, los colores vienen de cada variante.
@@ -548,23 +551,73 @@ function cerrarCarrito() {
   backdrop.hidden = true;
 }
 
+function calcularPreciosCarrito(carrito) {
+  const porPrenda = new Map();
+  for (const item of carrito) {
+    const prendaCatalogo = catalogoActual.find(p => p.id === item.prendaId);
+    const actual = porPrenda.get(item.prendaId) || {
+      unidades: 0,
+      minimo: Number(prendaCatalogo?.minimoMayorN ?? prendaCatalogo?.minimo_mayor_n ?? item.minimoMayorN ?? 6),
+      precioDetal: Number(prendaCatalogo?.precioDetal ?? prendaCatalogo?.precio_detal ?? item.precio ?? 0),
+      precioMayor: Number(prendaCatalogo?.precioMayor ?? prendaCatalogo?.precio_mayor ?? item.precioMayor ?? item.precio ?? 0),
+    };
+    actual.unidades += Number(item.cantidad || 0);
+    porPrenda.set(item.prendaId, actual);
+  }
+
+  const lineas = carrito.map(item => {
+    const grupo = porPrenda.get(item.prendaId);
+    const minimo = Number(grupo?.minimo) > 0 ? Number(grupo.minimo) : 6;
+    const precioDetal = Number(grupo?.precioDetal ?? item.precio ?? 0);
+    const precioMayor = Number(grupo?.precioMayor ?? item.precioMayor ?? precioDetal);
+    const aplicaMayor = Number(grupo?.unidades || 0) >= minimo && precioMayor > 0 && precioMayor <= precioDetal;
+    const precioUnitario = aplicaMayor ? precioMayor : precioDetal;
+    const subtotalLinea = Math.round(precioUnitario * Number(item.cantidad || 0) * 100) / 100;
+    return {
+      ...item,
+      minimoMayorN: minimo,
+      precioDetal,
+      precioMayor,
+      precioUnitario,
+      aplicaMayor,
+      subtotalLinea,
+    };
+  });
+
+  const grupos = [...porPrenda.values()];
+  const aplicaMayor = lineas.some(linea => linea.aplicaMayor);
+  const minimoReferencia = grupos.length
+    ? Math.min(...grupos.map(grupo => (Number(grupo.minimo) > 0 ? Number(grupo.minimo) : 6)))
+    : 6;
+  const subtotalUsd = Math.round(lineas.reduce((suma, linea) => suma + linea.subtotalLinea, 0) * 100) / 100;
+
+  return { lineas, subtotalUsd, aplicaMayor, minimoReferencia };
+}
+
 function renderizarCarrito() {
   const contenedor = document.querySelector("[data-cart-items]");
   const total = document.querySelector("[data-cart-total]");
+  const totalBsEl = document.querySelector("[data-cart-total-bs]");
   if (!contenedor || !total) return;
   const carrito = leerCarrito();
+  const resumen = calcularPreciosCarrito(carrito);
   if (!carrito.length) {
     contenedor.innerHTML = '<p class="cart-empty">Tu carrito está vacío.</p>';
     total.textContent = "$0,00";
+    if (totalBsEl) {
+      totalBsEl.textContent = "";
+      totalBsEl.hidden = true;
+    }
+    actualizarModalidadMayor(carrito, resumen);
     return;
   }
-  contenedor.innerHTML = carrito.map(item => `
+  contenedor.innerHTML = resumen.lineas.map(item => `
     <article class="cart-item">
       <img class="cart-item-image" src="${escaparHtml(urlImagen(item.imagen))}" alt="${escaparHtml(item.nombre)}">
       <div class="cart-item-content">
         <h3 class="cart-item-title">${escaparHtml(item.nombre)}</h3>
-        <p class="cart-item-price">${escaparHtml(describirVariante(item.colorNombre, item.talla))} · $${formatoDinero(Number(item.precio))}</p>
-        <p class="cart-item-subtotal">Subtotal: $${formatoDinero(item.precio * item.cantidad)}</p>
+        <p class="cart-item-price">${escaparHtml(describirVariante(item.colorNombre, item.talla))} · $${formatoDinero(item.precioUnitario)}${item.aplicaMayor ? " · Mayor" : ""}</p>
+        <p class="cart-item-subtotal">Subtotal: $${formatoDinero(item.subtotalLinea)}</p>
         <div class="cart-item-controls">
           <div class="quantity-control" aria-label="Cantidad">
             <button type="button" data-cart-minus="${escaparHtml(item.clave)}" aria-label="Restar">−</button>
@@ -576,32 +629,26 @@ function renderizarCarrito() {
       </div>
     </article>
   `).join("");
-  const subtotal = carrito.reduce((suma, item) => suma + item.precio * item.cantidad, 0);
-  total.textContent = `$${formatoDinero(subtotal)}`;
-  actualizarModalidadMayor(carrito);
+  total.textContent = `$${formatoDinero(resumen.subtotalUsd)}`;
+  if (totalBsEl) {
+    if (Number.isFinite(tasaBcvCarrito) && tasaBcvCarrito > 0) {
+      totalBsEl.textContent = `Referencia BCV: Bs ${formatoDinero(resumen.subtotalUsd * tasaBcvCarrito)} (tasa Bs ${formatoDinero(tasaBcvCarrito)} / USD)`;
+      totalBsEl.hidden = false;
+    } else {
+      totalBsEl.hidden = true;
+    }
+  }
+  actualizarModalidadMayor(carrito, resumen);
 }
 
-function actualizarModalidadMayor(carrito) {
+function actualizarModalidadMayor(carrito, resumenCalculado = null) {
   const indicador = document.querySelector("[data-wholesale-banner]");
   if (!indicador) return;
-  const porPrenda = new Map();
-  for (const item of carrito) {
-    const actual = porPrenda.get(item.prendaId) || {
-      unidades: 0,
-      minimo: Number(item.minimoMayorN) || 6,
-    };
-    actual.unidades += Number(item.cantidad || 0);
-    const prendaCatalogo = catalogoActual.find(p => p.id === item.prendaId);
-    if (prendaCatalogo?.minimoMayorN) actual.minimo = Number(prendaCatalogo.minimoMayorN);
-    porPrenda.set(item.prendaId, actual);
-  }
-  const grupos = [...porPrenda.values()];
-  const aplicaMayor = grupos.some(grupo => grupo.unidades >= grupo.minimo);
-  const minimoReferencia = grupos.length ? Math.min(...grupos.map(grupo => grupo.minimo)) : 6;
-  indicador.querySelector("span").textContent = aplicaMayor ? "Modalidad Mayor aplicada" : "Modalidad Detal";
-  indicador.querySelector("small").textContent = aplicaMayor
-    ? "Alcanzaste el mínimo mayorista por prenda configurado en el catálogo."
-    : `El precio mayorista se activa automáticamente al alcanzar el mínimo por prenda (desde ${minimoReferencia} unidades).`;
+  const resumen = resumenCalculado || calcularPreciosCarrito(carrito);
+  indicador.querySelector("span").textContent = resumen.aplicaMayor ? "Modalidad Mayor aplicada" : "Modalidad Detal";
+  indicador.querySelector("small").textContent = resumen.aplicaMayor
+    ? "Precio mayorista aplicado automáticamente según el mínimo por prenda configurado en el catálogo."
+    : `El precio mayorista se activa automáticamente al alcanzar el mínimo por prenda (desde ${resumen.minimoReferencia} unidades).`;
 }
 
 function cambiarCantidad(clave, cambio) {
@@ -641,8 +688,115 @@ function configurarCarrito() {
   document.querySelector("[data-cart-page]")?.addEventListener("click", manejarControlesCarrito);
 }
 
+function llenarSelectTerritorio(select, opciones, etiquetaDefault) {
+  if (!select) return;
+  const lista = Array.isArray(opciones) ? opciones : [];
+  select.innerHTML = `<option value="">${escaparHtml(etiquetaDefault)}</option>`
+    + lista.map(item => `<option value="${escaparHtml(item.id)}">${escaparHtml(item.nombre)}</option>`).join("");
+  select.disabled = lista.length === 0;
+}
+
+function entregaRequiereDireccion(entrega) {
+  return !String(entrega || "").trim().toLowerCase().startsWith("retiro");
+}
+
+function actualizarCamposCheckout() {
+  const entrega = document.querySelector('[name="entrega"]:checked')?.value || "Retiro";
+  const pago = document.querySelector('[name="pago"]:checked')?.value || "Pago Movil";
+  const bloqueDireccion = document.querySelector("[data-delivery-address]");
+  const bloqueBinance = document.querySelector("[data-binance-fields]");
+  const etiquetaRef = document.querySelector("[data-reference-label]");
+  const inputRef = document.querySelector("#referencia");
+
+  if (bloqueDireccion) {
+    bloqueDireccion.hidden = !entregaRequiereDireccion(entrega);
+  }
+  const esBinance = pago.toLowerCase().includes("binance");
+  if (bloqueBinance) {
+    bloqueBinance.hidden = !esBinance;
+  }
+  if (etiquetaRef && inputRef) {
+    if (esBinance) {
+      etiquetaRef.textContent = "ID / referencia de pago Binance";
+      inputRef.inputMode = "text";
+      inputRef.placeholder = "Ej. BN-12345678";
+    } else {
+      etiquetaRef.textContent = "Referencia de Pago Móvil (mín. 4 dígitos)";
+      inputRef.inputMode = "numeric";
+      inputRef.placeholder = "0000";
+    }
+  }
+}
+
+async function inicializarTerritorioCheckout() {
+  const selectEstado = document.querySelector("#envio-estado");
+  const selectMunicipio = document.querySelector("#envio-municipio");
+  const selectParroquia = document.querySelector("#envio-parroquia");
+  const selectCiudad = document.querySelector("#envio-ciudad");
+  if (!selectEstado || !window.apiClient) return;
+
+  try {
+    const estados = await window.apiClient.getUbicacion();
+    llenarSelectTerritorio(selectEstado, estados, "Selecciona un estado");
+  } catch (error) {
+    console.warn("No se pudieron cargar los estados territoriales:", error);
+  }
+
+  selectEstado.addEventListener("change", async () => {
+    const estadoId = selectEstado.value;
+    llenarSelectTerritorio(selectMunicipio, [], "Selecciona un municipio");
+    llenarSelectTerritorio(selectParroquia, [], "Selecciona una parroquia");
+    llenarSelectTerritorio(selectCiudad, [], "Selecciona una ciudad");
+    if (!estadoId) return;
+    try {
+      const [municipios, ciudades] = await Promise.all([
+        window.apiClient.getMunicipios(estadoId),
+        window.apiClient.getCiudades(estadoId),
+      ]);
+      llenarSelectTerritorio(selectMunicipio, municipios, "Selecciona un municipio");
+      llenarSelectTerritorio(selectCiudad, ciudades, "Selecciona una ciudad");
+    } catch (error) {
+      console.warn("No se pudieron cargar municipios o ciudades:", error);
+    }
+  });
+
+  selectMunicipio?.addEventListener("change", async () => {
+    const municipioId = selectMunicipio.value;
+    llenarSelectTerritorio(selectParroquia, [], "Selecciona una parroquia");
+    if (!municipioId) return;
+    try {
+      const parroquias = await window.apiClient.getParroquias(municipioId);
+      llenarSelectTerritorio(selectParroquia, parroquias, "Selecciona una parroquia");
+    } catch (error) {
+      console.warn("No se pudieron cargar las parroquias:", error);
+    }
+  });
+}
+
+async function cargarTasaBcvCarrito() {
+  if (!document.querySelector("[data-cart-page]") || !window.apiClient) return;
+  try {
+    const tasa = await window.apiClient.getBcvRate();
+    const valor = Number(tasa?.tasa);
+    if (Number.isFinite(valor) && valor > 0) {
+      tasaBcvCarrito = valor;
+      renderizarCarrito();
+    }
+  } catch (error) {
+    console.warn("No se pudo consultar la tasa BCV para el carrito:", error);
+  }
+}
+
 function configurarCheckout() {
-  document.querySelector("[data-checkout-whatsapp]")?.addEventListener("click", crearPedidoWhatsApp);
+  const boton = document.querySelector("[data-checkout-whatsapp]");
+  if (!boton) return;
+  boton.addEventListener("click", crearPedidoWhatsApp);
+  document.querySelectorAll('[name="entrega"], [name="pago"]').forEach(input => {
+    input.addEventListener("change", actualizarCamposCheckout);
+  });
+  actualizarCamposCheckout();
+  inicializarTerritorioCheckout();
+  cargarTasaBcvCarrito();
 }
 
 function configurarFiltrosRol() {
@@ -696,52 +850,183 @@ function configurarAccionesDemo() {
   });
 }
 
+function urlWhatsApp(mensaje) {
+  return `https://wa.me/${WHATSAPP_ASESORA}?text=${encodeURIComponent(mensaje)}`;
+}
+
+function construirMensajeWhatsApp({ numeroPedido, lineas, subtotalUsd, totalBs, entrega, resumenDireccion, pago, correoBinance, referencia }) {
+  const prendasTexto = lineas
+    .map(item => `${item.cantidad}x ${item.nombre} (${describirVariante(item.colorNombre, item.talla)} - $${formatoDinero(item.precioUnitario)}${item.aplicaMayor ? " Mayor" : ""})`)
+    .join(", ");
+  const partes = [
+    numeroPedido
+      ? `Hola, acabo de registrar el pedido #${numeroPedido} en Bodyloveu.`
+      : "Hola, quiero confirmar un pedido en Bodyloveu.",
+    `Prendas: ${prendasTexto || "sin prendas"}.`,
+    totalBs
+      ? `Total: $${formatoDinero(subtotalUsd)} (Bs ${formatoDinero(totalBs)}).`
+      : `Total estimado: $${formatoDinero(subtotalUsd)}.`,
+    `Entrega: ${entrega}${resumenDireccion ? ` (${resumenDireccion})` : ""}.`,
+    `Pago: ${pago}${correoBinance ? ` (${correoBinance})` : ""}.`,
+    `Referencia: ${referencia}.`,
+  ];
+  return partes.join(" ");
+}
+
 async function crearPedidoWhatsApp() {
-  if (!leerCarrito().length) {
+  const carrito = leerCarrito();
+  if (!carrito.length) {
     mostrarAviso("Agrega al menos una prenda antes de continuar.");
     return;
   }
+
+  const entrega = document.querySelector('[name="entrega"]:checked')?.value || "Por coordinar";
+  const pago = document.querySelector('[name="pago"]:checked')?.value || "Pago Movil";
+  const esBinance = pago.toLowerCase().includes("binance");
+  const requiereDireccion = entregaRequiereDireccion(entrega);
+
+  let direccionPayload = null;
+  let resumenDireccion = "";
+  if (requiereDireccion) {
+    const selectEstado = document.querySelector("#envio-estado");
+    const selectMunicipio = document.querySelector("#envio-municipio");
+    const selectParroquia = document.querySelector("#envio-parroquia");
+    const selectCiudad = document.querySelector("#envio-ciudad");
+    const detalleInput = document.querySelector("#envio-detalle");
+    const refDirInput = document.querySelector("#envio-referencia");
+
+    const idEstado = Number(selectEstado?.value || 0);
+    const idMunicipio = Number(selectMunicipio?.value || 0);
+    const idParroquia = Number(selectParroquia?.value || 0);
+    const idCiudad = Number(selectCiudad?.value || 0);
+    const detalle = String(detalleInput?.value || "").trim();
+    const refDir = String(refDirInput?.value || "").trim();
+
+    if (!idEstado || !idMunicipio || !idParroquia || !idCiudad) {
+      mostrarAviso("Selecciona estado, municipio, parroquia y ciudad para el envío.");
+      (selectEstado?.value ? selectMunicipio : selectEstado)?.focus();
+      return;
+    }
+    if (detalle.length < 5) {
+      mostrarAviso("Indica una dirección detallada (mínimo 5 caracteres).");
+      detalleInput?.focus();
+      return;
+    }
+
+    direccionPayload = {
+      id_estado: idEstado,
+      id_municipio: idMunicipio,
+      id_parroquia: idParroquia,
+      id_ciudad: idCiudad,
+      direccion_detalle: detalle,
+      ...(refDir ? { referencia: refDir } : {}),
+    };
+
+    const nombreTexto = select => select?.selectedOptions?.[0]?.textContent?.trim() || "";
+    resumenDireccion = [
+      nombreTexto(selectEstado),
+      nombreTexto(selectMunicipio),
+      nombreTexto(selectParroquia),
+      nombreTexto(selectCiudad),
+      detalle,
+    ].filter(Boolean).join(", ");
+  }
+
+  let correoBinance = "";
+  if (esBinance) {
+    const binanceInput = document.querySelector("#correo-binance");
+    correoBinance = String(binanceInput?.value || "").trim().toLowerCase();
+    if (!PATRON_CORREO.test(correoBinance) || correoBinance.length > 120) {
+      mostrarAviso("Ingresa un correo válido de tu cuenta Binance.");
+      binanceInput?.focus();
+      return;
+    }
+  }
+
   const referencia = document.querySelector("#referencia");
-  if (!referencia?.value.trim()) {
-    mostrarAviso("Ingresa los últimos 4 dígitos de referencia.");
+  const valorReferencia = String(referencia?.value || "").trim();
+  if (!valorReferencia) {
+    mostrarAviso(esBinance ? "Ingresa la referencia de pago Binance." : "Ingresa la referencia de Pago Móvil.");
     referencia?.focus();
     return;
   }
-  if (!/^\d{4}$/.test(referencia.value)) {
-    mostrarAviso("La referencia debe tener exactamente 4 dígitos.");
+  if (!PATRON_REFERENCIA_PAGO.test(valorReferencia)) {
+    mostrarAviso("La referencia debe tener entre 4 y 100 caracteres válidos.");
+    referencia?.focus();
     return;
   }
-  const entrega = document.querySelector('[name="entrega"]:checked')?.value || "Por coordinar";
-  const pago = document.querySelector('[name="pago"]:checked')?.value || "Por coordinar";
-  const carrito = leerCarrito();
+
+  const resumen = calcularPreciosCarrito(carrito);
+  const boton = document.querySelector("[data-checkout-whatsapp]");
+  const confirmacion = document.querySelector("[data-checkout-confirmation]");
   const token = localStorage.getItem(window.API_SESSION_KEY || "bodyloveu_api_token");
   if (token && window.apiClient) {
+    if (boton) boton.disabled = true;
     try {
-      const resultado = await window.apiClient.createOrder({
+      const payload = {
         items: carrito.map(item => (item.idPrendaColor
           ? { id_prenda_color: item.idPrendaColor, cantidad: item.cantidad }
           : { prenda: item.prendaId, color: item.colorId, cantidad: item.cantidad })),
         entrega,
-        metodo_pago: pago.toLowerCase().includes("binance") ? "binance" : "pago_movil",
-        referencia_pago: referencia.value,
-        referencia_ultimos4: referencia.value,
+        metodo_pago: esBinance ? "binance" : "pago_movil",
+        referencia_pago: valorReferencia,
+        referencia_ultimos4: valorReferencia,
+        ...(correoBinance ? { correo_binance: correoBinance } : {}),
+        ...(direccionPayload ? { direccion: direccionPayload } : {}),
+      };
+      const resultado = await window.apiClient.createOrder(payload);
+      const pedido = resultado.pedido;
+      const mensaje = construirMensajeWhatsApp({
+        numeroPedido: pedido.numero,
+        lineas: resumen.lineas,
+        subtotalUsd: Number(pedido.totalUsd ?? pedido.subtotal ?? resumen.subtotalUsd),
+        totalBs: Number(pedido.totalBs || 0),
+        entrega,
+        resumenDireccion,
+        pago,
+        correoBinance,
+        referencia: valorReferencia,
       });
+      const enlaceWa = urlWhatsApp(mensaje);
       clearCart();
-      mostrarAviso(`Pedido ${resultado.pedido.numero} registrado. Estado: pendiente de pago.`);
+      renderizarCarrito();
+      if (confirmacion) {
+        confirmacion.innerHTML = `
+          <strong>Pedido #${escaparHtml(pedido.numero)} registrado</strong> (pendiente de pago · $${formatoDinero(Number(pedido.totalUsd ?? pedido.subtotal))}${pedido.totalBs ? ` · Bs ${formatoDinero(Number(pedido.totalBs))}` : ""}).
+          <div class="card-actions">
+            <a class="button button-primary" href="${escaparHtml(enlaceWa)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp ahora</a>
+            <a class="button button-outline" href="cliente.html">Ver mis pedidos</a>
+          </div>
+        `;
+        confirmacion.hidden = false;
+      }
+      mostrarAviso(`Pedido ${pedido.numero} registrado. Abriendo WhatsApp…`);
+      abrirWhatsApp(mensaje);
     } catch (error) {
       console.error("No se pudo registrar el pedido:", error);
       mostrarAviso(error.message || "No se pudo registrar el pedido en el servidor.");
+    } finally {
+      if (boton) boton.disabled = false;
     }
     return;
   }
 
-  const items = carrito.map(item => `${item.cantidad}x ${item.nombre} (${describirVariante(item.colorNombre, item.talla)})`).join(", ");
-  const mensaje = `Hola, quiero confirmar un pedido en Bodyloveu. Prendas: ${items || "sin prendas"}. Entrega: ${entrega}. Pago: ${pago}. Referencia: ${referencia.value}.`;
+  const mensaje = construirMensajeWhatsApp({
+    numeroPedido: null,
+    lineas: resumen.lineas,
+    subtotalUsd: resumen.subtotalUsd,
+    totalBs: Number.isFinite(tasaBcvCarrito) && tasaBcvCarrito > 0 ? resumen.subtotalUsd * tasaBcvCarrito : 0,
+    entrega,
+    resumenDireccion,
+    pago,
+    correoBinance,
+    referencia: valorReferencia,
+  });
   abrirWhatsApp(mensaje);
 }
 
 function abrirWhatsApp(mensaje) {
-  window.open(`https://wa.me/${WHATSAPP_ASESORA}?text=${encodeURIComponent(mensaje)}`, "_blank", "noopener");
+  window.open(urlWhatsApp(mensaje), "_blank", "noopener,noreferrer");
 }
 
 function configurarWhatsApp() {

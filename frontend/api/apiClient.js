@@ -135,8 +135,51 @@
       return this.request("/ubicacion");
     }
 
+    getMunicipios(estadoId) {
+      return this.request(`/ubicacion/estados/${encodeURIComponent(estadoId)}/municipios`);
+    }
+
+    getCiudades(estadoId) {
+      return this.request(`/ubicacion/estados/${encodeURIComponent(estadoId)}/ciudades`);
+    }
+
+    getParroquias(municipioId) {
+      return this.request(`/ubicacion/municipios/${encodeURIComponent(municipioId)}/parroquias`);
+    }
+
     getBcvRate() {
       return this.request("/tasa/bcv");
+    }
+
+    getRoles() {
+      return this.request("/usuarios/roles");
+    }
+
+    getUsers(params = {}) {
+      const search = new URLSearchParams();
+      for (const [key, value] of Object.entries(params || {})) {
+        if (value !== undefined && value !== null && String(value).trim() !== "") {
+          search.set(key, String(value).trim());
+        }
+      }
+      const suffix = search.toString() ? `?${search.toString()}` : "";
+      return this.request(`/usuarios${suffix}`);
+    }
+
+    createUser(user) {
+      return this.request("/usuarios", { method: "POST", body: user });
+    }
+
+    updateUser(id, data) {
+      return this.request(`/usuarios/${encodeURIComponent(id)}`, { method: "PATCH", body: data });
+    }
+
+    getInventory() {
+      return this.request("/prendas/inventario");
+    }
+
+    adjustGarmentStock(code, data) {
+      return this.request(`/prendas/${encodeURIComponent(code)}/stock`, { method: "PATCH", body: data });
     }
   }
 

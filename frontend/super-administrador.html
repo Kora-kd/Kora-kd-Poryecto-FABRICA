@@ -25,17 +25,54 @@
     <nav class="header-actions" aria-label="Cuenta"><div class="auth-actions" data-auth-header></div></nav>
   </header>
   <main class="role-page">
-    <header class="role-heading"><div><p class="eyebrow">Acceso técnico</p><h1>Super administración</h1></div><nav class="quick-links"><a class="button button-outline" href="index.html">Catálogo</a><a class="button button-outline" href="asesora.html">Pedidos</a><a class="button button-outline" href="administradora.html">Administración</a><a class="button button-outline" href="admin-producto.html">Agregar vestido</a></nav></header>
+    <header class="role-heading"><div><p class="eyebrow">Acceso técnico</p><h1>Super administración</h1></div><nav class="quick-links"><a class="button button-outline" href="index.html">Catálogo</a><a class="button button-outline" href="almacenista.html">Inventario</a><a class="button button-outline" href="asesora.html">Pedidos</a><a class="button button-outline" href="administradora.html">Administración</a><a class="button button-outline" href="admin-producto.html">Agregar vestido</a></nav></header>
     <section class="super-layout">
-      <div class="admin-table-card"><div class="role-section-head"><div><p class="eyebrow">RBAC</p><h2>Usuarios y roles</h2></div><button class="button button-primary" type="button" data-demo-action="Roles canónicos activos en bodyloveu_db: root, administrador, almacenista y usuario_normal.">Ver roles</button></div>
-        <div class="responsive-table"><div class="table-row table-head"><strong>Rol canónico</strong><strong>Acceso</strong><strong>Ámbito</strong></div>
-          <div class="table-row"><span>root</span><span>Nivel 1</span><span>Control total y bitácora</span></div>
-          <div class="table-row"><span>administrador</span><span>Nivel 2</span><span>Catálogo, Mayor N, pagos y notas</span></div>
-          <div class="table-row"><span>almacenista</span><span>Nivel 3</span><span>Inventario Prenda + Color</span></div>
-          <div class="table-row"><span>usuario_normal</span><span>Nivel 4</span><span>Compras y consultas</span></div>
+      <div class="admin-table-card">
+        <div class="role-section-head">
+          <div><p class="eyebrow">RBAC · bodyloveu_db</p><h2>Usuarios y roles</h2></div>
+          <button class="button button-primary" type="button" data-super-user-toggle aria-expanded="false">Crear cuenta</button>
+        </div>
+        <form class="account-form" data-super-user-form hidden>
+          <label for="new-user-nombres">Nombres</label>
+          <input id="new-user-nombres" name="nombres" maxlength="121" required placeholder="Ej. María José">
+          <label for="new-user-apellidos">Apellidos</label>
+          <input id="new-user-apellidos" name="apellidos" maxlength="121" required placeholder="Ej. Pérez López">
+          <label for="new-user-correo">Correo</label>
+          <input id="new-user-correo" name="correo" type="email" maxlength="120" required placeholder="usuario@bodyloveu.com">
+          <label for="new-user-telefono">Teléfono</label>
+          <input id="new-user-telefono" name="telefono" type="tel" maxlength="20" required placeholder="0412-0000000">
+          <label for="new-user-rol">Rol canónico</label>
+          <select class="reference-input" id="new-user-rol" name="rol" required>
+            <option value="usuario_normal">usuario_normal (Cliente)</option>
+            <option value="almacenista">almacenista (Inventario)</option>
+            <option value="administrador">administrador (Administración)</option>
+            <option value="root">root (Super administrador)</option>
+          </select>
+          <label for="new-user-password">Contraseña (mín. 8 caracteres)</label>
+          <input id="new-user-password" name="contrasena" type="password" minlength="8" maxlength="128" required>
+          <p class="form-error" data-super-user-error role="alert" hidden></p>
+          <div class="card-actions">
+            <button class="button button-primary" type="submit" data-super-user-submit>Guardar cuenta</button>
+            <button class="button button-outline" type="button" data-super-user-cancel>Cancelar</button>
+          </div>
+        </form>
+        <div class="audit-filters">
+          <input type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar usuario" data-super-user-search>
+          <select class="color-select" aria-label="Filtrar por rol" data-super-user-role-filter>
+            <option value="">Todos los roles</option>
+            <option value="root">root</option>
+            <option value="administrador">administrador</option>
+            <option value="almacenista">almacenista</option>
+            <option value="usuario_normal">usuario_normal</option>
+          </select>
+        </div>
+        <p class="fine-print" data-super-users-status role="status" aria-live="polite"></p>
+        <div class="responsive-table" data-super-users-table>
+          <div class="table-row table-head"><strong>Usuario</strong><strong>Rol canónico</strong><strong>Acción</strong></div>
+          <p class="empty-state">Cargando usuarios…</p>
         </div>
       </div>
-      <aside class="config-card"><p class="eyebrow">Configuración técnica</p><h2>Tasa BCV automática</h2><p>Tasa vigente: <strong data-super-bcv-rate>Consultando…</strong></p><p data-super-bcv-meta>Fuente: APIBs + respaldo en BD</p><small data-super-bcv-status>Solo consulta automática vía APIBs y respaldo en tasas_cambio_bcv (sin ajuste manual).</small><hr><h3>Métodos de pago activos</h3><p>Pago Móvil y Binance registrados en <code>metodos_pago</code> y <code>transacciones</code>.</p></aside>
+      <aside class="config-card"><p class="eyebrow">Configuración técnica</p><h2>Tasa BCV automática</h2><p>Tasa vigente: <strong data-super-bcv-rate>Consultando…</strong></p><hr><h3>Métodos de pago activos</h3><p>Pago Móvil y Binance registrados en <code>metodos_pago</code> y <code>transacciones</code>.</p></aside>
     </section>
     <section class="suggestion-inbox" data-suggestion-inbox>
       <header class="suggestion-inbox-heading"><div><p class="eyebrow">Bandeja completa</p><h2>Sugerencias de color</h2></div><span class="suggestion-pending-count" data-suggestion-pending-count>0 pendientes</span></header>

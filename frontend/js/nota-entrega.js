@@ -38,6 +38,7 @@
   }
 
   async function loadNote() {
+    if (window.authListo) await window.authListo;
     const params = new URLSearchParams(window.location.search);
     const simulatedOrderId = params.get("pedido");
     const number = params.get("numero");

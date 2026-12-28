@@ -36,13 +36,19 @@
         : (statusLabels[order.estado] || order.estado);
       const noteLink = demo && order.status === "confirmado"
         ? `<a class="button button-outline" href="nota-entrega.html?pedido=${encodeURIComponent(order.id)}">Vista previa de nota (simulación)</a>`
-        : !demo && order.estado === "pagado_confirmado"
-          ? `<a class="button button-outline" href="nota-entrega.html?numero=${encodeURIComponent(`NE-${order.numero}`)}">Ver nota de entrega</a>`
-          : "";
+        : !demo && order.numeroNota
+          ? `<a class="button button-outline" href="nota-entrega.html?numero=${encodeURIComponent(order.numeroNota)}">Ver nota de entrega (${escapeHtml(order.numeroNota)})</a>`
+          : !demo && order.estado === "pagado_confirmado"
+            ? '<p class="fine-print">Pago confirmado · Nota de entrega pendiente de emisión.</p>'
+            : "";
+      const bsInfo = !demo && Number(order.totalBs) > 0
+        ? `<p class="fine-print">Equivalente BCV: Bs ${money(order.totalBs)}${order.aplicaMayor ? " · Modalidad Mayor" : ""}</p>`
+        : "";
       return `<article class="order-card">
         <div class="order-card-head"><div><span class="status-badge">${escapeHtml(status)}${demo ? " · [SIMULACIÓN]" : ""}</span><h2>${escapeHtml(demo ? order.id : order.numero)}</h2></div><strong>$${money(total)}</strong></div>
         <ul>${itemMarkup}</ul>
         <p>${escapeHtml(demo ? order.delivery : order.entrega)}</p>
+        ${bsInfo}
         ${noteLink}
       </article>`;
     }).join("");
@@ -50,11 +56,15 @@
 
   async function loadDashboard() {
     const orders = document.querySelector("[data-client-orders]");
-    const simulated = window.bodyloveuDemo?.getCustomerData();
-    if (simulated) {
+    if (!orders) return;
+    const sesion = window.authListo ? await window.authListo : null;
+    const hasRealToken = Boolean(localStorage.getItem(window.API_SESSION_KEY || "bodyloveu_api_token"));
+    const simulated = !hasRealToken ? window.bodyloveuDemo?.getCustomerData() : null;
+    if (simulated && (!sesion || sesion.isDemo)) {
       renderOrders(orders, simulated.orders, true);
       return;
     }
+    if (!hasRealToken) return;
 
     try {
       const result = await window.apiClient.getOrders();
